@@ -86,11 +86,49 @@ export function phaseLabel(timer, settings) {
   return timer.cycle >= settings.cycleLength ? "//long break" : "//break";
 }
 
-/* What the one primary timer button says. "resume" during a break, because
-   pressing it goes back to work rather than restarting the break. */
-export function startLabel(timer) {
-  if (timer.phase === "break") return "resume";
-  return timer.isRunning ? "pause" : "start";
+/* What the one primary timer button says. It starts and pauses whatever phase
+   the clock is in. A waiting break says so, because "start" alone read as the
+   next pomodoro, and a paused clock says it goes on from where it stopped.
+   `full` is the length of the phase: a break has no log entry to tell a paused
+   one from one that has not started. */
+export function startLabel(timer, full) {
+  if (timer.isRunning) return "pause";
+
+  /* In the three seconds at 00:00 the button already acts on the next phase. */
+  if (timer.timeLeft <= 0) return timer.phase === "focus" ? "start break" : "start";
+
+  if (timer.phase === "break") return timer.timeLeft === full ? "start break" : "resume";
+  return timer.sessionStartedAt === null ? "start" : "resume";
+}
+
+/* What the clock is doing with the task it is on, for the line over the card's
+   title. Null when it is doing nothing: a clock that was reset, or a pomodoro
+   that waits to be started. */
+export function taskState(timer) {
+  if (timer.phase === "break") return timer.timeLeft > 0 ? "break" : null;
+  if (timer.isRunning) return "focus";
+  if (timer.timeLeft <= 0) return "break";
+  return timer.sessionStartedAt === null ? null : "paused";
+}
+
+export const TASK_STATE_LABELS = { focus: "//in focus", paused: "//paused", break: "//break" };
+
+/* The due date of a closed card, or null when there is nothing to show: no
+   date, a date that is free text from an old save, or a task that is over.
+   The time is only there on the day itself, when it decides whether the task
+   is late, and the year only when it is another one. */
+export function deadline(task, settings, now) {
+  if (!task.dueDate || task.status === "completed" || task.status === "cancelled") return null;
+  const due = new Date(task.dueDate);
+  if (Number.isNaN(due.getTime())) return null;
+
+  const today = new Date(now);
+  let text = pad2(due.getDate()) + "/" + MONTHS_SHORT[due.getMonth()];
+  if (due.getFullYear() !== today.getFullYear()) text = text + "/" + due.getFullYear();
+  if (due.toDateString() === today.toDateString()) text = text + " | " + formatTime(due, settings);
+
+  const late = due.getTime() < now;
+  return { late, text: (late ? "late: " : "due: ") + text };
 }
 
 /* --------------------------------------------------------------------------
@@ -229,9 +267,17 @@ export function weeklyTrend(sessions, settings, weeks = 4) {
   const rows = [];
 
   for (let back = weeks - 1; back >= 0; back -= 1) {
-    const from = thisWeekStart.getTime() - back * 7 * DAY_MS;
+    // by date and not by milliseconds: a clock change would land on the day before
+    const start = new Date(thisWeekStart);
+    start.setDate(start.getDate() - back * 7);
+    const from = start.getTime();
     const summary = summarize(inRange(sessions, { from, to: from + 7 * DAY_MS }));
-    rows.push({ label: back === 0 ? "this week" : "w-" + back, pct: summary.followThrough, total: summary.total });
+
+    rows.push({
+      label: back === 0 ? "this week" : pad2(start.getDate()) + "/" + MONTHS_SHORT[start.getMonth()],
+      pct: summary.followThrough,
+      judged: summary.judged
+    });
   }
 
   return rows;

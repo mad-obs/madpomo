@@ -10,19 +10,20 @@
      - the whole sidebar as a bottom sheet the timer bar pulls up, so the
        timer, the noise, the counts and the 7-day history are one tap from
        every screen instead of a wall of text above the board
-     - the board as a swipeable row of full-width columns with a chip pager,
-       instead of a 340px column scrolled sideways
+     - the board as a swipeable row of columns with a chip pager, one column
+       to a screen up to 720px and two side by side from there to 900px
      - confirmations as bottom sheets, not centred boxes
      - a drag grip and a "move to" row on each card, because a column you
        have to swipe to cannot be dragged onto
 
    Structure:
      1. Touch platform    — capability-gated, every width (hover, zoom, sizes)
-     2. Phone shell       — <=720px: grid, header, tab bar, timer bar, sheet
+     2. Phone shell       — <=900px: grid, header, tab bar, timer bar, sheet
      3. Phone board       — toolbar, pager, snap columns, cards
      4. Phone dialogs     — confirmations and the tour as bottom sheets
      5. Phone pages       — report, settings, about
      6. Landscape         — short viewports
+     7. Messages          — the box for a failed save or an undo
 
    Everything new here is hidden by default and switched on inside the
    breakpoint, so the desktop layout is untouched by loading this file.
@@ -67,6 +68,15 @@
     color: var(--color-text-primary);
   }
 
+  .header__link--active:hover {
+    color: var(--color-accent);
+  }
+
+  .task__column-select:hover {
+    border-color: var(--color-border-strong);
+    color: var(--color-text-primary);
+  }
+
   .lang__btn:hover {
     opacity: 0.4;
   }
@@ -85,12 +95,6 @@
 
   .link:hover .link__arrow {
     transform: none;
-  }
-
-  /* Hover is how a desktop reveals the subtask delete. With no hover there
-     is no reveal, so it is simply always there. */
-  .subtask__delete {
-    opacity: 1;
   }
 }
 
@@ -120,10 +124,8 @@
     --size-icon-button: 40px;
   }
 
-  /* style.css paints the scrollbar in the accent, which is right for a
-     desktop window and wrong for a phone: a touch scroller has no handle to
-     drag, and the accent belongs to the primary action. Phones overlay their
-     own thin indicator anyway. */
+  /* A touch scroller has no handle to drag, and phones overlay their own thin
+     indicator anyway. */
   * {
     scrollbar-width: none;
   }
@@ -147,15 +149,14 @@
 }
 
 /* --------------------------------------------------------------------------
-   2. Phone shell — <=720px
+   2. Phone shell — <=900px
 
-   720px rather than 900: 900 is the tablet layout in style.css, where the
-   sidebar still fits above the board. Below 720 it does not, and the app
-   switches to tab bar + sheet. The widest phone in portrait is about 430px
-   and the narrowest tablet 768, so nothing lands in between by accident.
+   A narrow window and an upright tablet get this layout too: up to 900px the
+   sidebar and the board do not fit next to each other, and one on top of the
+   other left the board below the fold.
    -------------------------------------------------------------------------- */
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   :root {
     --size-nowbar: 52px;
     --size-tabbar: 56px;
@@ -394,16 +395,9 @@
     padding-top: 0;
   }
 
-  /* The clock and its three buttons stop competing for one row: the clock
-     gets the width, the buttons share a row of their own. */
-  .timer {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
+  /* wide enough here for three equal buttons */
   .timer__actions {
-    flex-direction: row;
-    width: auto;
+    gap: var(--space-2);
   }
 
   .timer__actions li {
@@ -413,10 +407,10 @@
 }
 
 /* --------------------------------------------------------------------------
-   3. Phone board — <=720px
+   3. Phone board — <=900px
    -------------------------------------------------------------------------- */
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   /* Title on one line, then search and +column on the next. A 32px title and
      a 275px search cannot share a 360px row. */
   .toolbar {
@@ -546,6 +540,16 @@
     white-space: nowrap;
   }
 
+  /* reached with a keyboard, the name of your own column shows itself: a
+     focused button nobody can see is a dead end */
+  .column__title:focus-within {
+    position: static;
+    width: auto;
+    height: auto;
+    margin-right: auto;
+    clip-path: none;
+  }
+
   /* ---- cards ----------------------------------------------------------- */
 
   .task__head {
@@ -585,26 +589,26 @@
     text-transform: uppercase;
   }
 
-  /* One row that scrolls, not a block that wraps: six columns would wrap to
-     three rows and push the card's own buttons off the screen. */
+  /* They wrap, because a chip cut at the edge of a row that scrolls hides both
+     its name and the fact that there are more. */
   .task__move-chips {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: var(--space-2);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-  }
-
-  .task__move-chips::-webkit-scrollbar {
-    display: none;
   }
 
   .task__move-chip {
-    flex: 0 0 auto;
+    max-width: 100%;
     min-height: var(--size-icon-button);
-    padding: 0 var(--space-3);
+    padding: var(--space-1) var(--space-3);
     font-size: var(--font-size-xs);
+    line-height: var(--line-height-tight);
+    overflow-wrap: anywhere;
+  }
+
+  /* the chips above do this here */
+  .task__column {
+    display: none;
   }
 
   /* 240px of empty textarea pushes the buttons off a phone screen */
@@ -614,14 +618,44 @@
   }
 }
 
+/* Two columns side by side. The chips no longer say which one a card is in, so
+   each column shows its own name again. */
+@media (min-width: 721px) and (max-width: 900px) {
+  .column {
+    flex: 0 0 50%;
+  }
+
+  .column + .column {
+    border-left: var(--border-width-thin) dashed var(--color-border);
+  }
+
+  .column__head {
+    justify-content: space-between;
+  }
+
+  .column__title {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  /* 7D, 30D, ALL: as wide as they are, not a box across the window */
+  .toolbar .segmented {
+    justify-self: start;
+  }
+}
+
 /* --------------------------------------------------------------------------
-   4. Phone dialogs — <=720px
+   4. Phone dialogs — <=900px
 
    A centred box is a desktop shape. On a phone a confirmation comes up from
    the bottom edge, full width, with its buttons where the thumb already is.
    -------------------------------------------------------------------------- */
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .dialog {
     position: fixed;
     /* The UA stylesheet gives a modal <dialog> `top: 0` along with `margin:
@@ -862,5 +896,20 @@
 
   .toolbar {
     padding: var(--space-2) var(--space-4);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   7. Messages — the box in the corner on a desktop goes above the two fixed
+      bars here, as wide as the cards.
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .notice {
+    right: var(--space-4);
+    bottom: calc(var(--size-mobile-chrome) + var(--space-4));
+    left: var(--space-4);
+    width: auto;
+    max-width: none;
   }
 }

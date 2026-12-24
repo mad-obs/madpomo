@@ -77,7 +77,7 @@ export default function AboutView() {
                 <div className="setting__text">
                   <p className="setting__label">version</p>
                 </div>
-                <p className="setting__value">v1.0.0</p>
+                <p className="setting__value">v1.1.0</p>
               </div>
 
               <a href="#/settings?legal=terms" className="link">

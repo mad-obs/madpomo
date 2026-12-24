@@ -32,6 +32,10 @@
             <nav class="header__nav">
             <p class="header__date" id="header-date">loading...</p>
             <span class="header__sep" aria-hidden="true">|</span>
+            <a href="index.html" class="header__link header__link--active" aria-current="page">board</a>
+            <span class="header__sep" aria-hidden="true">|</span>
+            <a href="report.html" class="header__link">report</a>
+            <span class="header__sep" aria-hidden="true">|</span>
             <a href="settings.html" class="header__link">settings</a>
             <span class="header__sep" aria-hidden="true">|</span>
             <a href="about.html" class="header__link">about</a>
@@ -58,7 +62,7 @@
         </header>
         <aside class="sidebar" id="sidebar">
             <!-- The handle of the bottom sheet, on a phone. Hidden above
-                 720px, where the sidebar is just a column of the grid. -->
+                 900px, where the sidebar is just a column of the grid. -->
             <div class="sheet__head">
                 <span class="sheet__grip" aria-hidden="true"></span>
                 <button type="button" class="btn btn--icon sheet__close" id="sheet-close" aria-label="close the timer panel">x</button>
@@ -125,15 +129,18 @@
                 </div>
             </section>
             <!-- one chip per column, built by mobile.js from whatever is
-                 on the board. Hidden above 720px. -->
+                 on the board. Hidden above 900px. -->
             <nav class="pager" id="pager" aria-label="columns"></nav>
+            <!-- always there, because a screen reader only announces what is
+                 added to a region it already knows about -->
+            <div class="board-message" id="board-message" role="status"></div>
             <section class="board" id="board" aria-label="task board"></section>
         </main>
     </div>
 
     <dialog class="dialog" id="cancel-dialog" aria-labelledby="cancel-dialog-title">
         <h2 class="dialog__title" id="cancel-dialog-title">//cancel task</h2>
-        <p class="dialog__task" id="cancel-dialog-task"></p>
+        <p class="dialog__task" id="cancel-dialog-task" data-no-i18n></p>
         <label class="dialog__label" for="cancel-reason">why are you cancelling it?</label>
         <textarea class="dialog__input" id="cancel-reason" rows="3" placeholder="reason (optional)..."></textarea>
         <div class="dialog__actions">
@@ -143,7 +150,7 @@
     </dialog>
     <dialog class="dialog" id="delete-dialog" aria-labelledby="delete-dialog-title">
         <h2 class="dialog__title" id="delete-dialog-title">//delete task</h2>
-        <p class="dialog__task" id="delete-dialog-task"></p>
+        <p class="dialog__task" id="delete-dialog-task" data-no-i18n></p>
         <p class="dialog__hint">this removes the task for good. it cannot be undone.</p>
         <div class="dialog__actions">
             <button type="button" class="btn" id="delete-dialog-keep">keep it</button>
@@ -152,7 +159,7 @@
     </dialog>
     <dialog class="dialog" id="delete-column-dialog" aria-labelledby="delete-column-dialog-title">
         <h2 class="dialog__title" id="delete-column-dialog-title">//delete column</h2>
-        <p class="dialog__task" id="delete-column-dialog-name"></p>
+        <p class="dialog__task" id="delete-column-dialog-name" data-no-i18n></p>
         <p class="dialog__hint" id="delete-column-dialog-hint"></p>
         <div class="dialog__actions">
             <button type="button" class="btn" id="delete-column-keep">keep it</button>
@@ -160,13 +167,25 @@
         </div>
     </dialog>
     <dialog class="dialog" id="welcome-dialog" tabindex="-1" aria-labelledby="welcome-dialog-title">
-        <h2 class="dialog__title" id="welcome-dialog-title">//welcome</h2>
-        <p class="dialog__task">first time here?</p>
-        <p class="dialog__text">madpomo is a task board with a pomodoro timer built into it. it counts how many pomodoros you finish, not how many you start. the tour walks through the board, the timer and the report in about two minutes.</p>
-        <p class="dialog__hint">skipping is fine. the tutorial is always in settings, under //help.</p>
-        <div class="dialog__actions">
-            <button type="button" class="btn" id="welcome-skip">skip for now</button>
-            <button type="button" class="btn btn--primary" id="welcome-start">show me around</button>
+        <div class="dialog__step" id="welcome-first">
+            <h2 class="dialog__title" id="welcome-dialog-title">//welcome</h2>
+            <p class="dialog__task">first time here?</p>
+            <p class="dialog__text">madpomo is a task board with a pomodoro timer built into it. it counts how many pomodoros you finish, not how many you start. the tour walks through the board, the timer and the report in about a minute.</p>
+            <p class="dialog__hint">skipping is fine. the tutorial is always in settings, under //help.</p>
+            <div class="dialog__actions">
+                <button type="button" class="btn" id="welcome-skip">skip for now</button>
+                <button type="button" class="btn btn--primary" id="welcome-start">show me around</button>
+            </div>
+        </div>
+        <!-- after the answer above, and only while notifications are off -->
+        <div class="dialog__step" id="welcome-notify" hidden>
+            <h2 class="dialog__title">//notifications</h2>
+            <p class="dialog__task">want a notification when a session ends?</p>
+            <p class="dialog__hint">you can change this later in settings.</p>
+            <div class="dialog__actions">
+                <button type="button" class="btn" id="notify-skip">not now</button>
+                <button type="button" class="btn btn--primary" id="notify-on">turn on</button>
+            </div>
         </div>
     </dialog>
 
@@ -174,7 +193,7 @@
 
     <section class="tour" id="tour" hidden aria-label="tutorial">
         <div class="tour__head">
-            <p class="tour__step" id="tour-step">step 1 of 17</p>
+            <p class="tour__step" id="tour-step">step 1 of 10</p>
             <button type="button" class="btn btn--icon" id="tour-close" aria-label="close the tutorial">x</button>
         </div>
         <h2 class="tour__title" id="tour-title"></h2>
@@ -190,7 +209,7 @@
 
 
     <!-- ======================================================================
-         Mobile shell. All of it is display:none above 720px (mobile.css), so
+         Mobile shell. All of it is display:none above 900px (mobile.css), so
          the desktop page is the same page it was.
 
          The timer bar is a mini player: it mirrors the sidebar's clock and

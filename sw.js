@@ -18,7 +18,7 @@
    Bump CACHE on every release. Nothing else makes an old shell go away.
    ========================================================================== */
 
-const CACHE = "madpomo-v2";
+const CACHE = "madpomo-v8";
 
 /* The app shell: everything needed to draw any of the four pages before the
    network is asked for anything. Relative to this file, so the same worker
@@ -99,7 +99,9 @@ self.addEventListener("fetch", function (event) {
           return response;
         })
         .catch(function () {
-          return caches.match(request).then(function (hit) {
+          /* settings.html?legal=terms is still settings.html. The page reads
+             the rest of the address itself. */
+          return caches.match(request, { ignoreSearch: true }).then(function (hit) {
             // a URL never visited online falls back to the board
             return hit || caches.match("./index.html");
           });
@@ -122,6 +124,17 @@ self.addEventListener("fetch", function (event) {
         caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
         return response;
       });
+    })
+  );
+});
+
+/* A notification shown from here (Chrome on Android) does nothing by itself
+   when it is tapped, so it brings madpomo back to the front. */
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (windows) {
+      return windows.length > 0 ? windows[0].focus() : self.clients.openWindow("./");
     })
   );
 });

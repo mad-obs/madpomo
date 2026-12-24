@@ -21,7 +21,9 @@
 /* imported for its side effect: it sets window.MP_I18N */
 import "../../../i18n-data.js";
 
-import { KEYS, read, write, loadSettings } from "./storage.js";
+import { KEYS, read, write, loadSettings, keepSound } from "./storage.js";
+import { WINDOWS_APP } from "./platform.js";
+import { WINDOWS_PT } from "./windowsText.js";
 
 const DEFAULT = "EN";
 
@@ -29,7 +31,7 @@ const DATA = typeof window !== "undefined" && window.MP_I18N ? window.MP_I18N : 
 const BUILT_IN_COLUMNS = DATA.BUILT_IN_COLUMNS || {};
 const WEEKDAYS = DATA.WEEKDAYS || {};
 const MONTHS = DATA.MONTHS || {};
-const PT = DATA.PT || {};
+const PT = WINDOWS_APP ? { ...DATA.PT, ...WINDOWS_PT } : DATA.PT || {};
 const PATTERNS = DATA.PATTERNS || [];
 const FRAGMENTS = DATA.FRAGMENTS || [];
 
@@ -56,6 +58,7 @@ export function setLanguage(next) {
      it. Reloading is the honest way back to English: the app is rebuilt from
      the English source instead of being translated in reverse. */
   write(KEYS.settings, Object.assign(read(KEYS.settings, {}), { language: next }));
+  keepSound();   // this reload is ours, not a launch
   window.location.reload();
 }
 
@@ -79,22 +82,47 @@ function lookup(text) {
   return rewritten === key ? null : rewritten;
 }
 
-/* A built-in column is named by the app; one you added is named by you.
+/* The app's own words inside a box that otherwise holds yours: the "add your
+   description" line of an empty card, and "+ add subtask". */
+function isYours(element) {
+  if (element.closest("[data-app-text]")) return false;
+  return element.closest(USER_CONTENT) !== null;
+}
 
-   Two places print that name: the heading on the board, and — on a phone —
-   the column's chip in the pager. In both the name is a bare text node and
+/* A built-in column is named by the app; one you added is named by you, and
+   comes back as it is even when it happens to match a word in the dictionary.
+
+   Four places print that name: the heading on the board, the list on an
+   open card, and on a phone the column's chip in the pager and the "move to"
+   chips on a card. In all of them the name is a bare text node and
    the "(3)" beside it is a child span, so checking the direct parent keeps
    the count out of it. */
 function columnNameFor(node) {
   const holder = node.parentElement;
   if (!holder) return null;
   if (!holder.classList.contains("column__title") &&
+      !holder.classList.contains("task__move-chip") &&
+      !holder.classList.contains("task__column-option") &&
       !holder.classList.contains("pager__chip")) return null;
 
   const column = holder.closest("[data-status]");
   if (!column) return null;
 
-  return BUILT_IN_COLUMNS[column.dataset.status] || null;
+  return BUILT_IN_COLUMNS[column.dataset.status] || node.data.trim();
+}
+
+/* What one text node should say instead, or null to leave it. `data-i18n`
+   names another entry, for a word that needs two translations. */
+function translationFor(node) {
+  if (!node.parentElement || isYours(node.parentElement)) return null;
+  const column = columnNameFor(node);
+  return column !== null ? column : lookup(node.parentElement.dataset.i18n || node.data);
+}
+
+/* For text that never reaches the page, where the observer would find it: a
+   notification or an alert. */
+export function translate(text) {
+  return currentLanguage() === "PT" ? lookup(text) || text : text;
 }
 
 function translateIn(root) {
@@ -104,7 +132,7 @@ function translateIn(root) {
     acceptNode(node) {
       if (node.data.trim() === "") return NodeFilter.FILTER_REJECT;
       const parent = node.parentElement;
-      if (!parent || parent.closest(USER_CONTENT)) return NodeFilter.FILTER_REJECT;
+      if (!parent || isYours(parent)) return NodeFilter.FILTER_REJECT;
       return NodeFilter.FILTER_ACCEPT;
     }
   });
@@ -113,8 +141,7 @@ function translateIn(root) {
   let node = walker.nextNode();
 
   while (node) {
-    const column = columnNameFor(node);
-    const translated = column !== null ? column : lookup(node.data);
+    const translated = translationFor(node);
     if (translated !== null && translated !== node.data) changes.push([node, translated]);
     node = walker.nextNode();
   }
@@ -170,12 +197,12 @@ export function startI18n() {
         record.addedNodes.forEach((added) => {
           if (added.nodeType === 1) translateIn(added);
           if (added.nodeType === 3) {
-            const translated = lookup(added.data);
+            const translated = translationFor(added);
             if (translated !== null) added.data = translated;
           }
         });
       } else if (record.type === "characterData") {
-        const translated = lookup(record.target.data);
+        const translated = translationFor(record.target);
         if (translated !== null) record.target.data = translated;
       }
     });

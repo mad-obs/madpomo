@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useMadpomo } from "../store.jsx";
 import { formatHeaderDate } from "../lib/stats.js";
 import { currentLanguage, setLanguage } from "../lib/i18n.js";
+
+const LINKS = ["board", "report", "settings", "about"];
 
 export default function Header({ route }) {
   const { settings } = useMadpomo();
@@ -20,22 +22,18 @@ export default function Header({ route }) {
       <nav className="header__nav">
         <p className="header__date">{formatHeaderDate(now, settings)}</p>
         <span className="header__sep" aria-hidden="true">|</span>
-        <a
-          href="#/settings"
-          className={"header__link" + (route === "settings" ? " header__link--active" : "")}
-          aria-current={route === "settings" ? "page" : undefined}
-        >
-          settings
-        </a>
-        <span className="header__sep" aria-hidden="true">|</span>
-        <a
-          href="#/about"
-          className={"header__link" + (route === "about" ? " header__link--active" : "")}
-          aria-current={route === "about" ? "page" : undefined}
-        >
-          about
-        </a>
-        <span className="header__sep" aria-hidden="true">|</span>
+        {LINKS.map((link) => (
+          <Fragment key={link}>
+            <a
+              href={"#/" + link}
+              className={"header__link" + (route === link ? " header__link--active" : "")}
+              aria-current={route === link ? "page" : undefined}
+            >
+              {link}
+            </a>
+            <span className="header__sep" aria-hidden="true">|</span>
+          </Fragment>
+        ))}
         <span className="lang" role="group" aria-label="language" data-no-i18n>
           <button
             type="button"

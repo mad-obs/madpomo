@@ -10,7 +10,9 @@ const MAX_CELLS = 24;
 const DISMISS_RATIO = 3;
 
 export default function Sidebar({ route, onCloseSheet }) {
-  const { settings, tasks, sessions, timer, startOrPause, takeBreak, reset } = useMadpomo();
+  const {
+    settings, tasks, sessions, timer, startOrPause, takeBreak, skipBreak, reset, phaseLength
+  } = useMadpomo();
 
   const counts = taskOverview(tasks, settings);
   const days = pomodorosPerDay(sessions, 7);
@@ -72,7 +74,7 @@ export default function Sidebar({ route, onCloseSheet }) {
 
   return (
     <aside className="sidebar" id="sidebar" ref={sheetRef}>
-      {/* the sheet's handle, on a phone. Hidden above 720px, where this is
+      {/* the sheet's handle, on a phone. Hidden above 900px, where this is
           just a column of the grid. */}
       <div
         className="sheet__head"
@@ -101,13 +103,15 @@ export default function Sidebar({ route, onCloseSheet }) {
         <ul className="timer__actions">
           <li>
             <button type="button" className="btn btn--primary" onClick={startOrPause}>
-              {startLabel(timer)}
+              {startLabel(timer, phaseLength(timer.phase, timer.cycle))}
             </button>
           </li>
           <li>
-            <button type="button" className="btn" onClick={takeBreak} disabled={timer.phase === "break"}>
-              break
-            </button>
+            {timer.phase === "break" ? (
+              <button type="button" className="btn" onClick={skipBreak}>skip break</button>
+            ) : (
+              <button type="button" className="btn" onClick={takeBreak}>break</button>
+            )}
           </li>
           <li>
             <button type="button" className="btn btn--outline-danger" onClick={reset}>

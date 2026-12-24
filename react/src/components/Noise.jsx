@@ -1,12 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useMadpomo } from "../store.jsx";
 import { NOISE_TYPES, clampVolume, isNoiseType, noiseEngine } from "../lib/noise.js";
-
-/* Resume whatever was playing when the page is opened. Browsers refuse to let
-   a page make sound before it has been interacted with, so a blocked context
-   is woken by the first click or key press instead (lib/noise.js). Set this
-   to false to make every load start silent. */
-const RESUME_ON_LOAD = true;
 
 /* ==========================================================================
    //noise — four generated noises and one volume bar
@@ -18,8 +12,8 @@ const RESUME_ON_LOAD = true;
 
    Here nothing touches the audio directly. A click changes one field in
    settings, and a single effect below makes the sound match whatever settings
-   now say. Saving is already handled: the store writes settings to
-   localStorage on every change. This is the shape React pushes you into —
+   now say. The volume is saved with the other settings; which noise is on is
+   not, so every launch starts silent (saveSettings in lib/storage.js). This is the shape React pushes you into —
    describe what should be true, not what to do — and audio is a good place to
    feel the difference, because the AudioContext is the one part that cannot
    live in state.
@@ -32,18 +26,6 @@ export default function Noise() {
   // key) must not leave a button stuck on
   const current = isNoiseType(settings.noiseType) ? settings.noiseType : null;
   const volume = clampVolume(settings.noiseVolume);
-  const checkedOnLoad = useRef(false);
-
-  /* Only when resuming is off: the saved choice is cleared once, on load, so
-     the buttons cannot show a noise as playing while the page is silent. */
-  useEffect(() => {
-    if (checkedOnLoad.current) return;
-    checkedOnLoad.current = true;
-
-    if (!RESUME_ON_LOAD && current) {
-      setSettings((previous) => ({ ...previous, noiseType: null }));
-    }
-  }, [current, setSettings]);
 
   /* The one place the audio is told anything. `play` ignores a repeat of the
      noise already playing, which matters here: an effect can run again for

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useMadpomo } from "../store.jsx";
-import { pad2 } from "../lib/stats.js";
 import { navigate } from "../hooks/useHashRoute.js";
+import { translate } from "../lib/i18n.js";
+import { askToNotify, BLOCKED_TEXT, canNotify } from "../lib/notify.js";
+import { WINDOWS_APP } from "../lib/platform.js";
+import { WINDOWS_TEXT } from "../lib/windowsText.js";
 import * as db from "../lib/storage.js";
 
 const STEPPERS = [
@@ -11,8 +14,50 @@ const STEPPERS = [
   { key: "cycleLength", label: "cycle length", hint: "Pomodoros before a long break", min: 2, max: 8 }
 ];
 
+/* The number between - and +. It can be typed, because from 25 to 50 is a lot
+   of clicks. Kept as text until it is done, so the clock does not follow every
+   digit on the way there. */
+function StepperValue({ item, value, onChange }) {
+  const [draft, setDraft] = useState(null);
+
+  function commit() {
+    const typed = parseInt(draft, 10);
+    if (Number.isFinite(typed)) onChange(typed);
+    setDraft(null);
+  }
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      className="stepper__value"
+      aria-label={item.label}
+      value={draft === null ? value : draft}
+      // the whole number is selected, so typing replaces it
+      onFocus={(event) => event.target.select()}
+      onChange={(event) => setDraft(event.target.value.replace(/\D/g, "").slice(0, 3))}
+      onBlur={() => {
+        if (draft !== null) commit();
+      }}
+      onKeyDown={(event) => {
+        if (!["Enter", "Escape", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+        const field = event.target;
+        requestAnimationFrame(() => field.select());
+
+        if (event.key === "Enter" && draft !== null) commit();
+        if (event.key === "Escape") setDraft(null);
+        if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+          event.preventDefault();
+          setDraft(null);
+          onChange(value + (event.key === "ArrowUp" ? 1 : -1));
+        }
+      }}
+    />
+  );
+}
+
 export default function SettingsView({ params }) {
-  const { settings, setSettings, tasks, sessions, columns } = useMadpomo();
+  const { settings, setSettings, exportData } = useMadpomo();
   const [legal, setLegal] = useState(params ? params.get("legal") : null);
   const [resetting, setResetting] = useState(false);
   const [promptReset, setPromptReset] = useState(false);
@@ -48,52 +93,23 @@ export default function SettingsView({ params }) {
     if (!pendingBackup && dialog.open) dialog.close();
   }, [pendingBackup]);
 
-  function step(key, direction, min, max) {
-    setSettings((current) => ({
-      ...current,
-      [key]: Math.min(max, Math.max(min, current[key] + direction))
-    }));
+  function setNumber(item, value) {
+    const next = Math.min(item.max, Math.max(item.min, value));
+    setSettings((current) => ({ ...current, [item.key]: next }));
   }
 
   function toggle(key, checked) {
-    if (key === "desktopNotifications" && checked && "Notification" in window) {
+    if (key === "desktopNotifications" && checked && canNotify()) {
       if (Notification.permission === "denied") {
-        window.alert("notifications are blocked for this site in your browser settings.");
+        window.alert(translate(BLOCKED_TEXT));
         return;
       }
-      if (Notification.permission !== "granted") {
-        Notification.requestPermission().then((result) => {
-          if (result !== "granted") setSettings((current) => ({ ...current, [key]: false }));
-        });
-      }
+      askToNotify().then((answer) => {
+        if (answer !== "granted") setSettings((current) => ({ ...current, [key]: false }));
+      });
     }
 
     setSettings((current) => ({ ...current, [key]: checked }));
-  }
-
-  function exportData() {
-    const payload = {
-      app: "madpomo",
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      settings,
-      columns,
-      tasks,
-      sessions
-    };
-
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const today = new Date();
-    const stamp = today.getFullYear() + "-" + pad2(today.getMonth() + 1) + "-" + pad2(today.getDate());
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "madpomo-" + stamp + ".json";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
   }
 
   /* Import — the other half of export. An export nothing can read back is
@@ -126,9 +142,10 @@ export default function SettingsView({ params }) {
   }
 
   function applyBackup() {
-    db.applyBackup(pendingBackup.data);
+    const imported = db.applyBackup(pendingBackup.data);
     setPendingBackup(null);
-    window.location.reload();
+    if (imported) window.location.reload();
+    else setImportError("there is not enough storage for that backup. nothing was imported.");
   }
 
   function wipeEverything() {
@@ -159,16 +176,18 @@ export default function SettingsView({ params }) {
                       type="button"
                       className="stepper__btn"
                       aria-label={"decrease " + item.label}
-                      onClick={() => step(item.key, -1, item.min, item.max)}
+                      disabled={settings[item.key] <= item.min}
+                      onClick={() => setNumber(item, settings[item.key] - 1)}
                     >
                       -
                     </button>
-                    <p className="stepper__value">{settings[item.key]}</p>
+                    <StepperValue item={item} value={settings[item.key]} onChange={(value) => setNumber(item, value)} />
                     <button
                       type="button"
                       className="stepper__btn"
                       aria-label={"increase " + item.label}
-                      onClick={() => step(item.key, 1, item.min, item.max)}
+                      disabled={settings[item.key] >= item.max}
+                      onClick={() => setNumber(item, settings[item.key] + 1)}
                     >
                       +
                     </button>
@@ -185,7 +204,7 @@ export default function SettingsView({ params }) {
                   type="checkbox"
                   id="auto-start-toggle"
                   className="toggle__input"
-                  hidden
+                  aria-label="auto-start next session"
                   checked={settings.autoStart}
                   onChange={(event) => toggle("autoStart", event.target.checked)}
                 />
@@ -205,7 +224,7 @@ export default function SettingsView({ params }) {
                   type="checkbox"
                   id="sound-toggle"
                   className="toggle__input"
-                  hidden
+                  aria-label="sound when a session ends"
                   checked={settings.sound}
                   onChange={(event) => toggle("sound", event.target.checked)}
                 />
@@ -221,7 +240,7 @@ export default function SettingsView({ params }) {
                   type="checkbox"
                   id="desktop-toggle"
                   className="toggle__input"
-                  hidden
+                  aria-label="desktop notifications"
                   checked={settings.desktopNotifications}
                   onChange={(event) => toggle("desktopNotifications", event.target.checked)}
                 />
@@ -248,6 +267,7 @@ export default function SettingsView({ params }) {
                         className={
                           "segmented__item" + (settings[group.key] === option ? " segmented__item--active" : "")
                         }
+                        aria-pressed={settings[group.key] === option}
                         onClick={() => setSettings((current) => ({ ...current, [group.key]: option }))}
                       >
                         {option}
@@ -355,7 +375,7 @@ export default function SettingsView({ params }) {
               <div className="setting setting--stack">
                 <div className="setting__text">
                   <p className="setting__label">reset everything</p>
-                  <p className="setting__hint">Deletes every task, pomodoro, column and setting in this browser. This cannot be undone.</p>
+                  <p className="setting__hint">Deletes every task, pomodoro, column and setting madpomo keeps on this device. This cannot be undone.</p>
                 </div>
                 <button type="button" className="btn btn--outline-danger" onClick={() => setResetting(true)}>
                   reset
@@ -363,7 +383,7 @@ export default function SettingsView({ params }) {
               </div>
             </div>
 
-            <p className="settings-note">Changes are saved automatically.</p>
+            <p className="settings-note">Changes are saved automatically. Sound starts off each time.</p>
           </div>
         </div>
       </div>
@@ -373,25 +393,29 @@ export default function SettingsView({ params }) {
           <>
             <h2 className="dialog__title">//privacy policy</h2>
             <h3 className="dialog__heading">What Is Collected</h3>
-            <p className="dialog__text">Nothing. No account, no analytics, no cookies, no tracking of any kind. There is no server to send anything to.</p>
+            <p className="dialog__text">Nothing is collected: no account, analytics, cookies or tracking. There is no server to send anything to.</p>
             <h3 className="dialog__heading">What Is Stored, and Where</h3>
-            <p className="dialog__text">Your tasks, your pomodoro log, the timer state and your settings are saved in this browser&apos;s localStorage, on this device. They are not synced anywhere and nobody else can read them.</p>
-            <h3 className="dialog__heading">What the Page Requests</h3>
-            <p className="dialog__text">The app's own files, from wherever it is hosted. Nothing else is requested, and nothing about you is sent.</p>
+            <p className="dialog__text">Your tasks, your pomodoro log, the timer state and your settings are saved in madpomo&apos;s own storage (localStorage), on this device. They are not sent or synced anywhere.</p>
+            <h3 className="dialog__heading">What the App Requests</h3>
+            <p className="dialog__text">
+              {WINDOWS_APP ? WINDOWS_TEXT.requests : "Its own files. Nothing else is requested, and nothing about you is sent."}
+            </p>
             <h3 className="dialog__heading">Deleting It</h3>
-            <p className="dialog__text">Reset everything under //danger zone wipes all of it at once. Clearing your browser data does the same.</p>
+            <p className="dialog__text">
+              {WINDOWS_APP ? WINDOWS_TEXT.deleting : "Reset everything under //danger zone wipes all of it at once. If you use madpomo in a browser, clearing the browser data does the same."}
+            </p>
             <h3 className="dialog__heading">Checking Any of This</h3>
-            <p className="dialog__text">The code is public. Open the network tab, or read the source.</p>
+            <p className="dialog__text">The code is public. Anyone can read it and see what it does.</p>
           </>
         ) : (
           <>
             <h2 className="dialog__title">//terms of use</h2>
             <h3 className="dialog__heading">What This Is</h3>
-            <p className="dialog__text">madpomo is a task board with a pomodoro timer built into it. It is free, it is open source, and it runs in your browser. There is no account, no subscription, and no server behind it.</p>
+            <p className="dialog__text">madpomo is a task board with a pomodoro timer built into it. It is free, it is open source, and it runs on your device. There is no account, no subscription, and no server behind it.</p>
             <h3 className="dialog__heading">If Something Goes Wrong</h3>
-            <p className="dialog__text">Tell me. The repository is the place for it, and something I know about is something I can fix. madpomo comes as it is, without a warranty, which is the same line the Apache licence carries: in practice it means I cannot promise a fix by any particular date, or bring back work a browser has already thrown away.</p>
+            <p className="dialog__text">Tell me. The repository is the place for it, and something I know about is something I can fix. madpomo comes as it is, without a warranty, which is the same line the Apache licence carries: in practice it means I cannot promise a fix by any particular date, or bring back work that is already gone from your device.</p>
             <h3 className="dialog__heading">Where Your Work Lives</h3>
-            <p className="dialog__text">In this browser, on this device, and nowhere else. Nothing you type is sent anywhere, so nobody can read it — and nobody can restore it for you either, me included, because I never have a copy. That is the trade. Export under //data writes everything to a file and import reads it back, so one export after a good stretch of work is enough to keep.</p>
+            <p className="dialog__text">On this device, and nowhere else. Nothing you type is sent anywhere, so nobody can read it, and nobody can restore it for you either, me included, because I never have a copy. Export under //data writes everything to a file and import reads it back, so one export after a good stretch of work is enough to keep.</p>
             <h3 className="dialog__heading">The Code</h3>
             <p className="dialog__text">The source is public on GitHub under the Apache License 2.0. Read it, change it, build your own version on it, for free. Keep the licence and the credit with whatever you pass on. The one thing it does not hand over is the name: call your version something other than madpomo.</p>
             <h3 className="dialog__heading">Changes</h3>
@@ -405,7 +429,7 @@ export default function SettingsView({ params }) {
 
       <dialog className="dialog" ref={importDialog} onClose={() => setPendingBackup(null)}>
         <h2 className="dialog__title">//import a backup</h2>
-        <p className="dialog__hint">this replaces every task, pomodoro, column and setting in this browser with the ones in the file. it cannot be undone.</p>
+        <p className="dialog__hint">this replaces every task, pomodoro, column and setting here with the ones in the file. it cannot be undone.</p>
         <p className="dialog__task">{pendingBackup ? pendingBackup.summary : ""}</p>
         <div className="dialog__actions">
           <button type="button" className="btn" onClick={() => setPendingBackup(null)}>keep my data</button>
@@ -415,7 +439,7 @@ export default function SettingsView({ params }) {
 
       <dialog className="dialog" ref={resetDialog} onClose={() => setResetting(false)}>
         <h2 className="dialog__title">//reset everything</h2>
-        <p className="dialog__hint">this deletes every task, pomodoro, column and setting stored in this browser. it cannot be undone.</p>
+        <p className="dialog__hint">this deletes every task, pomodoro, column and setting madpomo keeps on this device. it cannot be undone.</p>
         <div className="dialog__actions">
           <button type="button" className="btn" onClick={() => setResetting(false)}>keep my data</button>
           <button type="button" className="btn btn--outline-danger" onClick={wipeEverything}>reset everything</button>

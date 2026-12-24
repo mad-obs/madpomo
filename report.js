@@ -30,17 +30,24 @@
     return Math.round(value) + "%";
   }
 
+  /* A percentage of nothing is not 0%: that would read as a failure. */
+  function share(summary) {
+    return summary.judged === 0 ? "--" : pct(summary.followThrough);
+  }
+
   /* Early finishes are not in the follow-through percentage, so the tile has
      to say so, or the fraction under it looks like it lost some pomodoros. */
-  function earlyNote(summary) {
-    if (summary.early === 0) return "";
-    return ", " + summary.early + " finished early";
+  function followNote(summary) {
+    if (summary.total === 0) return "no pomodoros in this range yet.";
+    if (summary.judged === 0) return summary.early + " finished early";
+    return summary.completed + " of " + summary.judged + " ran the full length" +
+      (summary.early === 0 ? "" : ", " + summary.early + " finished early");
   }
 
   function rangeWord() {
     if (rangeKey === "30D") return "the 30 days before";
     if (rangeKey === "ALL") return "all time";
-    return "last week";
+    return "the 7 days before";
   }
 
   /* --------------------------------------------------------------------------
@@ -67,8 +74,8 @@
       </div>
       <div class="kpi">
         <p class="kpi__label">follow-through</p>
-        <p class="kpi__value kpi__value--accent">${pct(summary.followThrough)}</p>
-        <p class="kpi__note">${summary.completed} of ${summary.judged} ran the full length${earlyNote(summary)}</p>
+        <p class="kpi__value kpi__value--accent">${share(summary)}</p>
+        <p class="kpi__note">${followNote(summary)}</p>
       </div>
       <div class="kpi">
         <p class="kpi__label">pauses / pomodoro</p>
@@ -106,7 +113,7 @@
     }).join("");
 
     const more = hidden > 0 ? `<span class="dots__more">+${hidden}</span>` : "";
-    return `<div class="dots">${marks}${more}</div>`;
+    return `<div class="dots" role="cell" aria-label="${sessions.length}">${marks}${more}</div>`;
   }
 
   function renderTaskTable(sessions) {
@@ -122,16 +129,16 @@
       const full = group.followThrough >= 100;
 
       return `
-        <div class="task-table__row${isLast ? " task-table__row--last" : ""}">
-          <p class="task-table__name">${esc(group.title)}</p>
+        <div class="task-table__row${isLast ? " task-table__row--last" : ""}" role="row">
+          <p class="task-table__name" role="cell"${group.key === "none" ? "" : " data-no-i18n"}>${esc(group.title)}</p>
           ${dotsHTML(group.sessions)}
-          <p class="task-table__num task-table__num--bold">${group.completed}/${group.judged}</p>
-          <p class="task-table__num">${group.pauses}</p>
-          <div class="bar">
+          <p class="task-table__num task-table__num--bold" role="cell">${group.judged === 0 ? "--" : group.completed + "/" + group.judged}</p>
+          <p class="task-table__num" role="cell">${group.pauses}</p>
+          <div class="bar" role="cell">
             <div class="bar__track">
               <div class="bar__value${full ? " bar__value--accent" : ""}" style="width: ${Math.round(group.followThrough)}%"></div>
             </div>
-            <p class="bar__label">${pct(group.followThrough)}</p>
+            <p class="bar__label">${share(group)}</p>
           </div>
         </div>
       `;
@@ -163,7 +170,7 @@
 
     /* "That is ..." has to follow the percentage it refers to, so nothing goes
        between these two. */
-    if (rangeKey !== "ALL" && previous.total > 0) {
+    if (rangeKey !== "ALL" && previous.judged > 0) {
       const change = summary.followThrough - previous.followThrough;
       if (Math.abs(change) < 1) {
         parts.push("That is flat against " + rangeWord() + ".");
@@ -184,7 +191,7 @@
     })[0];
 
     if (worst) {
-      parts.push('Most abandoned pomodoros sit in "' + worst.title + '" — try splitting it into smaller tasks.');
+      parts.push('Most abandoned pomodoros sit in "' + worst.title + '". Try splitting it into smaller tasks.');
     }
 
     insightBody.textContent = parts.join(" ");
@@ -231,14 +238,14 @@
 
     trend.innerHTML = weeks.map(function (week, index) {
       const isCurrent = index === weeks.length - 1;
-      const height = week.total === 0 ? 0 : Math.round(week.pct);
+      const height = week.judged === 0 ? 0 : Math.round(week.pct);
 
       return `
         <div class="trend__col">
           <div class="trend__zone">
             <div class="trend__bar${isCurrent ? " trend__bar--accent" : ""}" style="height: ${height}%"></div>
           </div>
-          <p class="trend__value">${week.total === 0 ? "--" : pct(week.pct)}</p>
+          <p class="trend__value">${week.judged === 0 ? "--" : pct(week.pct)}</p>
           <p class="trend__label">${week.label}</p>
         </div>
       `;
@@ -271,6 +278,7 @@
 
     rangeSwitch.querySelectorAll(".segmented__item").forEach(function (item) {
       item.classList.toggle("segmented__item--active", item === button);
+      item.setAttribute("aria-pressed", item === button ? "true" : "false");
     });
 
     render();

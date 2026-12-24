@@ -10,7 +10,7 @@
      currentCycle       the pomodoro being attempted right now (1..cycleLength)
      completedPomodoros how many reached 00:00, ever
    They are allowed to disagree. That is what makes "abandon a focus session,
-   take a break, resume" move on to the next pomodoro instead of repeating it.
+   take a break, start again" move on to the next pomodoro instead of repeating it.
    ========================================================================== */
 
 window.MP = window.MP || {};
@@ -32,6 +32,11 @@ MP.timer = (function () {
   let intervalId = null;
   let lastTickAt = Date.now();
   let audioContext = null;
+
+  // the three seconds at 00:00, or null when there is no wait
+  let advanceId = null;
+
+  const CUT_SHORT_TEXT = "pomodoro ended early.";
 
   function defaultState() {
     return {
@@ -107,9 +112,8 @@ MP.timer = (function () {
     if (!MP.settings.desktopNotifications) return;
 
     try {
-      if (!("Notification" in window)) return;
-      if (Notification.permission !== "granted") return;
-      new Notification(title, { body: body });
+      if (!MP.canNotify() || Notification.permission !== "granted") return;
+      MP.showNotification(MP.translate(title), MP.translate(body));
     } catch (error) {
       console.warn("madpomo: could not show a notification.", error);
     }
@@ -132,7 +136,7 @@ MP.timer = (function () {
      follow-through. Finishing the task is not a failure either, so the report
      keeps it out of the percentage rather than counting it on one side.
      Everything else gave up. */
-  function closeSession(endedBy) {
+  function closeSession(endedBy, endedAt) {
     if (state.sessionStartedAt === null) return false;
 
     const total = state.sessionTotal === null ? 0 : state.sessionTotal;
@@ -161,7 +165,7 @@ MP.timer = (function () {
       taskId: state.currentTaskId,
       taskTitle: task ? task.title : "no task",
       startedAt: startedAt,
-      endedAt: Date.now(),
+      endedAt: endedAt || Date.now(),
       seconds: seconds,
       endedBy: endedBy,
       /* Derived, never passed in. A log written before endedBy existed has
@@ -174,6 +178,82 @@ MP.timer = (function () {
     return true;
   }
 
+  /* The clock ran out while nobody was there to run it: the app was closed, or
+     the computer slept through a whole phase. Counting that as a pomodoro
+     would be a guess, so the session is logged as not finished, with the time
+     up to the last second the app was seen running. */
+  function endUnseen(lastSeenAt) {
+    stopClock();
+
+    if (state.currentPhase === "break") {
+      nextPhase(false);
+      return;
+    }
+
+    if (closeSession("app-closed", lastSeenAt)) {
+      MP.notice({
+        text: "madpomo was not running when that pomodoro reached 00:00. the report has it as not finished."
+      });
+    }
+    preparePhase("focus", false);
+  }
+
+  /* ---- undo -------------------------------------------------------------
+     Reset, break, focus on another task, and finish on the task being counted
+     all throw the clock away. This is the clock as it was, for the undo button
+     to put back.
+     --------------------------------------------------------------------- */
+
+  function snapshot() {
+    return Object.assign({}, state);
+  }
+
+  /* The time spent deciding is not charged.
+
+     After reset or finish the clock is idle, and if something else is being
+     counted by now, that is the one to keep. Focus on another task and break
+     start a clock of their own, so their undo replaces a running one. */
+  function restore(before, overRunning) {
+    if (!overRunning && (state.isRunning || state.sessionStartedAt !== null)) return;
+
+    clearTimeout(advanceId);
+    advanceId = null;
+    stopClock();
+    if (before.sessionStartedAt !== null) {
+      MP.removeSession(before.sessionStartedAt, before.currentTaskId);
+    }
+    Object.assign(state, before);
+    if (before.isRunning) startClock();
+    save();
+    render();
+  }
+
+  /* The main button starts and pauses whatever phase the clock is in. A waiting
+     break says so, because "start" alone read as the next pomodoro, and a
+     paused clock says it goes on from where it stopped. */
+  function startLabel() {
+    if (state.isRunning) return "pause";
+
+    // in the three seconds at 00:00 the button already acts on the next phase
+    if (state.timeLeft <= 0) return state.currentPhase === "focus" ? "start break" : "start";
+
+    if (state.currentPhase === "break") return state.timeLeft === idleLength ? "start break" : "resume";
+    return state.sessionStartedAt === null ? "start" : "resume";
+  }
+
+  /* What the clock is doing with the task it is on, for the line over the
+     card's title. Null when it is doing nothing: a clock that was reset, or a
+     pomodoro that waits to be started. */
+  function taskState() {
+    if (state.currentPhase === "break") return state.timeLeft > 0 ? "break" : null;
+    if (state.isRunning) return "focus";
+    if (state.timeLeft <= 0) return "break";
+    return state.sessionStartedAt === null ? null : "paused";
+  }
+
+  // the board, on its own page
+  let onRender = null;
+
   /* ---- render ----------------------------------------------------------- */
 
   function render() {
@@ -185,11 +265,11 @@ MP.timer = (function () {
       phaseLabel.textContent = isLongBreakDue() ? "//long break" : "//break";
     }
 
-    startBtn.textContent = state.currentPhase === "break"
-      ? "resume"
-      : (state.isRunning ? "pause" : "start");
-
-    breakBtn.disabled = state.currentPhase === "break";
+    /* mobile.js reads this one, because the label is translated. Before the
+       label, whose change is what it listens for. */
+    startBtn.dataset.running = state.isRunning;
+    startBtn.textContent = startLabel();
+    breakBtn.textContent = state.currentPhase === "break" ? "skip break" : "break";
 
     const task = findTask(state.currentTaskId);
     currentTaskLabel.textContent = "current task: " + (task ? task.title : "none");
@@ -197,6 +277,8 @@ MP.timer = (function () {
     document.title = state.isRunning
       ? MP.formatClock(state.timeLeft) + " " + baseTitle
       : baseTitle;
+
+    if (onRender) onRender();
   }
 
   /* ---- running ---------------------------------------------------------- */
@@ -231,6 +313,16 @@ MP.timer = (function () {
     const now = Date.now();
     const elapsed = Math.floor((now - lastTickAt) / 1000);
     if (elapsed < 1) return;
+    MP.reloadIfWaiting();
+
+    /* One tick longer than a whole phase is a computer waking up, not a slow
+       tab. Browsers space ticks up to about a minute apart in a hidden tab, so
+       the five minutes keep a one-minute phase from being caught by this. */
+    if (elapsed > Math.max(phaseLength(state.currentPhase), 5 * 60)) {
+      endUnseen(lastTickAt);
+      MP.dataChanged();
+      return;
+    }
     lastTickAt = lastTickAt + elapsed * 1000;
     state.timeLeft = state.timeLeft - elapsed;
 
@@ -244,9 +336,14 @@ MP.timer = (function () {
     save();
   }
 
+  /* The length an untouched clock shows, so a changed setting can tell a clock
+     nobody has started from a paused one. */
+  let idleLength = null;
+
   function preparePhase(phase, autorun) {
     state.currentPhase = phase;
     state.timeLeft = phaseLength(phase);
+    idleLength = state.timeLeft;
     stopClock();
 
     if (autorun) {
@@ -257,9 +354,33 @@ MP.timer = (function () {
     }
   }
 
-  function startNextPomodoro(autorun) {
+  /* What comes after the phase on the clock. */
+  function nextPhase(autorun) {
+    if (state.currentPhase === "focus") {
+      preparePhase("break", autorun);
+      return;
+    }
     state.currentCycle = (state.currentCycle % MP.settings.cycleLength) + 1;
     preparePhase("focus", autorun);
+  }
+
+  /* The same, started if auto-start is on. A long break closes the cycle, so
+     the first pomodoro of the next one always waits for a click. */
+  function autoAdvance() {
+    advanceId = null;
+    const closesCycle = state.currentPhase === "break" && isLongBreakDue();
+    nextPhase(MP.settings.autoStart && !closesCycle);
+  }
+
+  /* Every control calls this first. In the three seconds at 00:00 the phase is
+     already over, so the wait is called off and the button acts on the phase
+     that was coming. Left alone, the wait replaced whatever the button had
+     just started. */
+  function settle() {
+    if (advanceId === null) return;
+    clearTimeout(advanceId);
+    advanceId = null;
+    nextPhase(false);
   }
 
   function phaseFinished() {
@@ -285,74 +406,140 @@ MP.timer = (function () {
     }
 
     beep();
+    MP.hideUndo();   // the clock an undo would put back is a whole phase ago
     save();
     render();
     MP.dataChanged();
 
-    // Three seconds on 00:00 so the end of a session is visible, then move on.
-    setTimeout(function () {
-      if (wasFocus) {
-        preparePhase("break", MP.settings.autoStart);
-        render();
-        return;
-      }
-
-      // A long break closes the cycle: set up pomodoro #1 but wait for a click.
-      const closesCycle = isLongBreakDue();
-      startNextPomodoro(MP.settings.autoStart && !closesCycle);
-      render();
-    }, 3000);
+    /* Three seconds on 00:00 so the end of a session is visible, then move on,
+       or as soon as a button is pressed. */
+    advanceId = setTimeout(autoAdvance, 3000);
   }
 
   /* ---- controls --------------------------------------------------------- */
 
   startBtn.addEventListener("click", function () {
-    if (state.currentPhase === "break") {
-      startNextPomodoro(true);
-      return;
-    }
+    settle();
 
     if (state.isRunning) {
-      state.sessionPauses = state.sessionPauses + 1;
+      if (state.currentPhase === "focus") state.sessionPauses = state.sessionPauses + 1;
       stopClock();
       save();
       render();
       return;
     }
 
+    MP.hideUndo();
     startClock();
   });
 
   breakBtn.addEventListener("click", function () {
-    if (state.currentPhase === "break") return;
-    closeSession("break");
+    // the button says "skip break" during one, also in the wait at its end
+    const skips = state.currentPhase === "break";
+    settle();
+    MP.hideUndo();
+
+    if (skips) {
+      if (state.currentPhase === "break") nextPhase(true);
+      else startClock();
+      return;
+    }
+    if (state.currentPhase === "break") {
+      startClock();
+      return;
+    }
+
+    const before = snapshot();
+    const logged = closeSession("break");
     preparePhase("break", true);
+    if (logged) offerToGoBack(before);
     MP.dataChanged();
   });
 
+  /* Break and focus on another task end the running pomodoro with one click. */
+  function offerToGoBack(before, alsoUndo) {
+    MP.notice({
+      text: CUT_SHORT_TEXT,
+      undo: function () {
+        restore(before, true);
+        if (alsoUndo) alsoUndo();
+        MP.dataChanged();
+      }
+    });
+  }
+
   resetBtn.addEventListener("click", function () {
+    settle();
+    const before = snapshot();
     closeSession("reset");
     stopClock();
     state.timeLeft = phaseLength(state.currentPhase);
+    idleLength = state.timeLeft;
     save();
     render();
     MP.dataChanged();
+
+    if (before.timeLeft === state.timeLeft) return;   // nothing was lost
+    MP.notice({
+      text: "timer reset.",
+      undo: function () {
+        restore(before);
+        MP.dataChanged();
+      }
+    });
+  });
+
+  /* "p" for start and pause, on every page, because the timer is on every
+     page. Not while typing, and not behind a dialog. */
+  document.addEventListener("keydown", function (event) {
+    if (!MP.isShortcut(event, "p")) return;
+    event.preventDefault();
+    startBtn.click();
   });
 
   /* ---- start-up: catch up a clock left running elsewhere ---------------- */
 
-  if (typeof state.timeLeft !== "number" || state.timeLeft === null) {
+  /* A clock saved by a damaged or older copy must not show NaN. */
+  if (!Number.isFinite(state.timeLeft)) {
     state.timeLeft = phaseLength(state.currentPhase);
+    state.isRunning = false;
+    state.sessionStartedAt = null;
   }
 
+  /* Going from one page to another takes a second or two. Anything longer
+     means the app was closed. */
+  const PAGE_CHANGE_SECONDS = 10;
+  let endedUnseen = false;
+
   if (state.isRunning && state.savedAt) {
-    const away = Math.floor((Date.now() - state.savedAt) / 1000);
-    state.timeLeft = state.timeLeft - Math.max(0, away);
+    const away = Math.max(0, Math.floor((Date.now() - state.savedAt) / 1000));
+
+    if (away >= state.timeLeft && away > PAGE_CHANGE_SECONDS) {
+      endedUnseen = true;
+    } else {
+      state.timeLeft = state.timeLeft - away;
+    }
   }
+
+  /* The page changed, or the app closed, in the three seconds at 00:00. The
+     phase was over and counted, so this goes on from the next one. */
+  if (!state.isRunning && state.timeLeft <= 0) {
+    const justNow = state.savedAt && Date.now() - state.savedAt <= PAGE_CHANGE_SECONDS * 1000;
+    if (justNow) autoAdvance();
+    else nextPhase(false);
+  }
+
+  // a pomodoro nobody started is always a full one; a paused break keeps its time
+  if (!state.isRunning && state.currentPhase === "focus" && state.sessionStartedAt === null) {
+    state.timeLeft = phaseLength("focus");
+  }
+  idleLength = phaseLength(state.currentPhase);
 
   render();
 
-  if (state.isRunning) {
+  if (endedUnseen) {
+    endUnseen(state.savedAt);
+  } else if (state.isRunning && intervalId === null) {
     if (state.timeLeft <= 0) {
       state.timeLeft = 0;
       phaseFinished();
@@ -363,50 +550,83 @@ MP.timer = (function () {
     save();
   }
 
+  /* The task being counted is leaving the clock. */
+  function releaseTask(taskId, endedBy) {
+    if (state.currentTaskId !== taskId) return null;
+
+    // a break, and the wait at 00:00, are not counting the task: they go on
+    if (state.currentPhase === "break" || advanceId !== null) {
+      state.currentTaskId = null;
+      save();
+      render();
+      return function () {
+        if (state.currentTaskId === null) state.currentTaskId = taskId;
+        save();
+        render();
+      };
+    }
+
+    const before = snapshot();
+    closeSession(endedBy);
+    stopClock();
+    state.currentTaskId = null;
+    /* A full clock again. Left where it stopped, the next start would run only
+       the rest of it and count that as a whole pomodoro. */
+    state.timeLeft = phaseLength(state.currentPhase);
+    idleLength = state.timeLeft;
+    save();
+    render();
+    return function () { restore(before); };
+  }
+
   /* ---- what the other pages are allowed to do --------------------------- */
 
   return {
-    /* The board's "focus" button: adopt a task and start its pomodoro. */
-    focusTask: function (taskId) {
-      closeSession("refocus");
+    /* The board's "focus" button: adopt a task and start its pomodoro. During
+       a break that is the next pomodoro, not the last one again. `alsoUndo`
+       puts back what the board changed for it. */
+    focusTask: function (taskId, alsoUndo) {
+      settle();
+      MP.hideUndo();
+      const before = snapshot();
+      const logged = closeSession("refocus");
       state.currentTaskId = taskId;
-      preparePhase("focus", true);
-      render();
+      if (state.currentPhase === "break") nextPhase(true);
+      else preparePhase("focus", true);
+      if (logged) offerToGoBack(before, alsoUndo);
       MP.dataChanged();
     },
 
     /* The board's "finish" button on the task being focused. The pomodoro is
        cut short by the work being done, which used to be logged as giving up
-       on it. */
+       on it. Returns what an undo has to call, or null. */
     taskFinished: function (taskId) {
-      if (state.currentTaskId !== taskId) return;
-      closeSession("task-finished");
-      stopClock();
-      state.currentTaskId = null;
-      state.timeLeft = phaseLength(state.currentPhase);
-      save();
-      render();
+      return releaseTask(taskId, "task-finished");
     },
 
     /* A cancelled or deleted task cannot stay the current one. */
     taskRemoved: function (taskId) {
-      if (state.currentTaskId !== taskId) return;
-      closeSession("task-removed");
-      state.currentTaskId = null;
-      save();
-      render();
+      releaseTask(taskId, "task-removed");
     },
 
     currentTaskId: function () {
       return state.currentTaskId;
     },
 
-    /* Settings changed a length: re-measure the phase if the clock is idle. */
+    taskState: taskState,
+
+    /* Called on every render, which is once a second while the clock runs. */
+    watch: function (listener) {
+      onRender = listener;
+    },
+
+    /* Settings changed a length: re-measure a clock nobody has started. */
     settingsChanged: function () {
       if (state.currentCycle > MP.settings.cycleLength) state.currentCycle = MP.settings.cycleLength;
-      if (!state.isRunning && state.sessionStartedAt === null) {
+      if (!state.isRunning && state.sessionStartedAt === null && state.timeLeft === idleLength) {
         state.timeLeft = phaseLength(state.currentPhase);
       }
+      idleLength = phaseLength(state.currentPhase);
       save();
       render();
     },

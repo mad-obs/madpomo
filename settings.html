@@ -32,7 +32,11 @@
             <nav class="header__nav">
             <p class="header__date" id="header-date">loading...</p>
             <span class="header__sep" aria-hidden="true">|</span>
-            <a href="settings.html" class="header__link">settings</a>
+            <a href="index.html" class="header__link">board</a>
+            <span class="header__sep" aria-hidden="true">|</span>
+            <a href="report.html" class="header__link">report</a>
+            <span class="header__sep" aria-hidden="true">|</span>
+            <a href="settings.html" class="header__link header__link--active" aria-current="page">settings</a>
             <span class="header__sep" aria-hidden="true">|</span>
             <a href="about.html" class="header__link">about</a>
             <span class="header__sep" aria-hidden="true">|</span>
@@ -58,7 +62,7 @@
         </header>
         <aside class="sidebar" id="sidebar">
             <!-- The handle of the bottom sheet, on a phone. Hidden above
-                 720px, where the sidebar is just a column of the grid. -->
+                 900px, where the sidebar is just a column of the grid. -->
             <div class="sheet__head">
                 <span class="sheet__grip" aria-hidden="true"></span>
                 <button type="button" class="btn btn--icon sheet__close" id="sheet-close" aria-label="close the timer panel">x</button>
@@ -133,7 +137,7 @@
                                 </div>
                                 <div class="stepper" data-setting="focusMinutes" data-min="1" data-max="90" data-step="1">
                                     <button type="button" class="stepper__btn" data-direction="down" aria-label="decrease focus length">-</button>
-                                    <p class="stepper__value">25</p>
+                                    <input type="text" inputmode="numeric" class="stepper__value" aria-label="focus length" value="25">
                                     <button type="button" class="stepper__btn" data-direction="up" aria-label="increase focus length">+</button>
                                 </div>
                             </div>
@@ -145,7 +149,7 @@
                                 </div>
                                 <div class="stepper" data-setting="shortBreakMinutes" data-min="1" data-max="30" data-step="1">
                                     <button type="button" class="stepper__btn" data-direction="down" aria-label="decrease short break">-</button>
-                                    <p class="stepper__value">5</p>
+                                    <input type="text" inputmode="numeric" class="stepper__value" aria-label="short break" value="5">
                                     <button type="button" class="stepper__btn" data-direction="up" aria-label="increase short break">+</button>
                                 </div>
                             </div>
@@ -157,7 +161,7 @@
                                 </div>
                                 <div class="stepper" data-setting="longBreakMinutes" data-min="1" data-max="60" data-step="1">
                                     <button type="button" class="stepper__btn" data-direction="down" aria-label="decrease long break">-</button>
-                                    <p class="stepper__value">15</p>
+                                    <input type="text" inputmode="numeric" class="stepper__value" aria-label="long break" value="15">
                                     <button type="button" class="stepper__btn" data-direction="up" aria-label="increase long break">+</button>
                                 </div>
                             </div>
@@ -169,7 +173,7 @@
                                 </div>
                                 <div class="stepper" data-setting="cycleLength" data-min="2" data-max="8" data-step="1">
                                     <button type="button" class="stepper__btn" data-direction="down" aria-label="decrease cycle length">-</button>
-                                    <p class="stepper__value">4</p>
+                                    <input type="text" inputmode="numeric" class="stepper__value" aria-label="cycle length" value="4">
                                     <button type="button" class="stepper__btn" data-direction="up" aria-label="increase cycle length">+</button>
                                 </div>
                             </div>
@@ -179,7 +183,7 @@
                                     <p class="setting__label">auto-start next session</p>
                                     <p class="setting__hint">Start the break or focus automatically</p>
                                 </div>
-                                <input type="checkbox" id="auto-start-toggle" class="toggle__input" hidden data-setting="autoStart">
+                                <input type="checkbox" id="auto-start-toggle" class="toggle__input" aria-label="auto-start next session" data-setting="autoStart">
                                 <label for="auto-start-toggle" class="toggle"><span class="toggle__knob"></span></label>
                             </div>
 
@@ -193,7 +197,7 @@
                                     <p class="setting__label">sound when a session ends</p>
                                     <p class="setting__hint">A short tone at the end of focus and breaks</p>
                                 </div>
-                                <input type="checkbox" id="sound-toggle" class="toggle__input" hidden data-setting="sound">
+                                <input type="checkbox" id="sound-toggle" class="toggle__input" aria-label="sound when a session ends" data-setting="sound">
                                 <label for="sound-toggle" class="toggle"><span class="toggle__knob"></span></label>
                             </div>
 
@@ -202,7 +206,7 @@
                                     <p class="setting__label">desktop notifications</p>
                                     <p class="setting__hint">Show an alert when the timer finishes</p>
                                 </div>
-                                <input type="checkbox" id="desktop-toggle" class="toggle__input" hidden data-setting="desktopNotifications">
+                                <input type="checkbox" id="desktop-toggle" class="toggle__input" aria-label="desktop notifications" data-setting="desktopNotifications">
                                 <label for="desktop-toggle" class="toggle"><span class="toggle__knob"></span></label>
                             </div>
 
@@ -305,13 +309,13 @@
                             <div class="setting setting--stack">
                                 <div class="setting__text">
                                     <p class="setting__label">reset everything</p>
-                                    <p class="setting__hint">Deletes every task, pomodoro, column and setting in this browser. This cannot be undone.</p>
+                                    <p class="setting__hint">Deletes every task, pomodoro, column and setting madpomo keeps on this device. This cannot be undone.</p>
                                 </div>
                                 <button type="button" class="btn btn--outline-danger" id="reset-all-btn">reset</button>
                             </div>
                         </div>
 
-                        <p class="settings-note">Changes are saved automatically.</p>
+                        <p class="settings-note">Changes are saved automatically. Sound starts off each time.</p>
                     </div>
                 </div>
             </div>
@@ -322,13 +326,13 @@
         <h2 class="dialog__title" id="terms-dialog-title">//terms of use</h2>
 
         <h3 class="dialog__heading">What This Is</h3>
-        <p class="dialog__text">madpomo is a task board with a pomodoro timer built into it. It is free, it is open source, and it runs in your browser. There is no account, no subscription, and no server behind it.</p>
+        <p class="dialog__text">madpomo is a task board with a pomodoro timer built into it. It is free, it is open source, and it runs on your device. There is no account, no subscription, and no server behind it.</p>
 
         <h3 class="dialog__heading">If Something Goes Wrong</h3>
-        <p class="dialog__text">Tell me. The repository is the place for it, and something I know about is something I can fix. madpomo comes as it is, without a warranty, which is the same line the Apache licence carries: in practice it means I cannot promise a fix by any particular date, or bring back work a browser has already thrown away.</p>
+        <p class="dialog__text">Tell me. The repository is the place for it, and something I know about is something I can fix. madpomo comes as it is, without a warranty, which is the same line the Apache licence carries: in practice it means I cannot promise a fix by any particular date, or bring back work that is already gone from your device.</p>
 
         <h3 class="dialog__heading">Where Your Work Lives</h3>
-        <p class="dialog__text">In this browser, on this device, and nowhere else. Nothing you type is sent anywhere, so nobody can read it — and nobody can restore it for you either, me included, because I never have a copy. That is the trade. Export under //data writes everything to a file and import reads it back, so one export after a good stretch of work is enough to keep.</p>
+        <p class="dialog__text">On this device, and nowhere else. Nothing you type is sent anywhere, so nobody can read it, and nobody can restore it for you either, me included, because I never have a copy. Export under //data writes everything to a file and import reads it back, so one export after a good stretch of work is enough to keep.</p>
 
         <h3 class="dialog__heading">The Code</h3>
         <p class="dialog__text">The source is public on GitHub under the Apache License 2.0. Read it, change it, build your own version on it, for free. Keep the licence and the credit with whatever you pass on. The one thing it does not hand over is the name: call your version something other than madpomo.</p>
@@ -345,19 +349,19 @@
         <h2 class="dialog__title" id="privacy-dialog-title">//privacy policy</h2>
 
         <h3 class="dialog__heading">What Is Collected</h3>
-        <p class="dialog__text">Nothing. No account, no analytics, no cookies, no tracking of any kind. There is no server to send anything to.</p>
+        <p class="dialog__text">Nothing is collected: no account, analytics, cookies or tracking. There is no server to send anything to.</p>
 
         <h3 class="dialog__heading">What Is Stored, and Where</h3>
-        <p class="dialog__text">Your tasks, your pomodoro log, the timer state and your settings are saved in this browser's localStorage, on this device. They are not synced anywhere and nobody else can read them.</p>
+        <p class="dialog__text">Your tasks, your pomodoro log, the timer state and your settings are saved in madpomo's own storage (localStorage), on this device. They are not sent or synced anywhere.</p>
 
-        <h3 class="dialog__heading">What the Page Requests</h3>
-        <p class="dialog__text">The app's own files, from wherever it is hosted. Nothing else is requested, and nothing about you is sent.</p>
+        <h3 class="dialog__heading">What the App Requests</h3>
+        <p class="dialog__text">Its own files. Nothing else is requested, and nothing about you is sent.</p>
 
         <h3 class="dialog__heading">Deleting It</h3>
-        <p class="dialog__text">Reset everything under //danger zone wipes all of it at once. Clearing your browser data does the same.</p>
+        <p class="dialog__text">Reset everything under //danger zone wipes all of it at once. If you use madpomo in a browser, clearing the browser data does the same.</p>
 
         <h3 class="dialog__heading">Checking Any of This</h3>
-        <p class="dialog__text">The code is public. Open the network tab, or read the source.</p>
+        <p class="dialog__text">The code is public. Anyone can read it and see what it does.</p>
 
         <div class="dialog__actions">
             <button type="button" class="btn btn--primary" data-dialog-close>close</button>
@@ -366,7 +370,7 @@
 
     <dialog class="dialog" id="import-dialog" aria-labelledby="import-dialog-title">
         <h2 class="dialog__title" id="import-dialog-title">//import a backup</h2>
-        <p class="dialog__hint">this replaces every task, pomodoro, column and setting in this browser with the ones in the file. it cannot be undone.</p>
+        <p class="dialog__hint">this replaces every task, pomodoro, column and setting here with the ones in the file. it cannot be undone.</p>
         <p class="dialog__task" id="import-dialog-summary"></p>
         <div class="dialog__actions">
             <button type="button" class="btn" id="import-dialog-keep">keep my data</button>
@@ -376,7 +380,7 @@
 
     <dialog class="dialog" id="reset-dialog" aria-labelledby="reset-dialog-title">
         <h2 class="dialog__title" id="reset-dialog-title">//reset everything</h2>
-        <p class="dialog__hint">this deletes every task, pomodoro, column and setting stored in this browser. it cannot be undone.</p>
+        <p class="dialog__hint">this deletes every task, pomodoro, column and setting madpomo keeps on this device. it cannot be undone.</p>
         <div class="dialog__actions">
             <button type="button" class="btn" id="reset-dialog-keep">keep my data</button>
             <button type="button" class="btn btn--outline-danger" id="reset-dialog-confirm">reset everything</button>
@@ -384,7 +388,7 @@
     </dialog>
 
     <!-- ======================================================================
-         Mobile shell. All of it is display:none above 720px (mobile.css), so
+         Mobile shell. All of it is display:none above 900px (mobile.css), so
          the desktop page is the same page it was.
 
          The timer bar is a mini player: it mirrors the sidebar's clock and

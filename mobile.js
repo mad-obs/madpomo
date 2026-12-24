@@ -2,7 +2,7 @@
    madpomo — the mobile shell
 
    Everything the phone layout needs that CSS cannot do on its own. It runs on
-   every page and does nothing at all above 720px.
+   every page and does nothing at all above 900px.
 
      1. the bottom sheet   — open, close, drag down to dismiss, focus
      2. the timer bar      — mirrors the sidebar clock, proxies its buttons
@@ -17,7 +17,7 @@
    ========================================================================== */
 
 (function () {
-  const PHONE = "(max-width: 720px)";
+  const PHONE = "(max-width: 900px)";
   const phone = window.matchMedia(PHONE);
 
   /* --------------------------------------------------------------------------
@@ -71,7 +71,7 @@
     if (event.key === "Escape" && sheetIsOpen()) closeSheet();
   });
 
-  /* Back above 720px the sidebar is a column of the grid again, so a sheet
+  /* Back above 900px the sidebar is a column of the grid again, so a sheet
      left open would be a stray class on the body. */
   phone.addEventListener("change", function (event) {
     if (!event.matches && sheetIsOpen()) closeSheet();
@@ -157,9 +157,7 @@
       barPhase.textContent = phaseLabel ? phaseLabel.textContent : "";
       barTask.textContent = taskLabel ? withoutLabel(taskLabel.textContent) : "";
       barAction.textContent = startBtn.textContent;
-      /* The sidebar's button reads "pause" only while the clock is running,
-         which makes it the honest signal for the accent. */
-      nowbar.classList.toggle("nowbar--running", startBtn.textContent === "pause");
+      nowbar.classList.toggle("nowbar--running", startBtn.dataset.running === "true");
     }
 
     /* The timer renders into the sidebar once a second. Watching those nodes
@@ -182,7 +180,8 @@
   /* --------------------------------------------------------------------------
      3. The column pager — one chip per column
 
-     A phone shows one full-width column, so the other five are off-screen.
+     A phone shows one column and a wider window two, so the rest are
+     off-screen.
      The chips are built from the board rather than from MP.columns, because
      the board is what is actually on screen: a search that empties a column
      still shows (0) on its chip, and a column the user adds appears without
@@ -196,7 +195,7 @@
     let signature = "";
 
     function columnEls() {
-      return Array.prototype.slice.call(board.querySelectorAll(".column"));
+      return Array.prototype.slice.call(board.querySelectorAll(".column[data-status]"));
     }
 
     /* The column head is `name <span class="column__count">(3)</span>`, so
@@ -215,19 +214,29 @@
 
     function boardSignature() {
       return columnEls().map(function (column) {
-        return column.dataset.status + columnCount(column);
+        return column.dataset.status + columnName(column) + columnCount(column);
       }).join("|");
     }
 
+    /* Measured rather than worked out from an index: a column being named sits
+       in the row too. */
+    function offsetOf(column) {
+      return column.getBoundingClientRect().left - board.getBoundingClientRect().left + board.scrollLeft;
+    }
+
+    /* A column is on screen when its middle is: one on a phone, two on a wider
+       window, whatever the scroll is doing in between. */
     function markCurrent() {
       const width = board.clientWidth;
       if (width === 0) return;
 
-      const index = Math.round(board.scrollLeft / width);
+      const columns = columnEls();
       const chips = pager.querySelectorAll(".pager__chip");
 
       for (let i = 0; i < chips.length; i = i + 1) {
-        if (i === index) chips[i].setAttribute("aria-current", "true");
+        const column = columns[i];
+        const middle = column ? offsetOf(column) - board.scrollLeft + column.offsetWidth / 2 : -1;
+        if (middle >= 0 && middle < width) chips[i].setAttribute("aria-current", "true");
         else chips[i].removeAttribute("aria-current");
       }
     }
@@ -235,15 +244,20 @@
     function buildPager() {
       signature = boardSignature();
 
-      pager.innerHTML = columnEls().map(function (column, index) {
-        return (
-          '<button type="button" class="pager__chip" data-index="' + index +
-          '" data-status="' + column.dataset.status + '">' +
-            columnName(column) +
-            ' <span class="pager__count">' + columnCount(column) + "</span>" +
-          "</button>"
-        );
-      }).join("");
+      pager.replaceChildren.apply(pager, columnEls().map(function (column) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "pager__chip";
+        chip.dataset.status = column.dataset.status;
+
+        const count = document.createElement("span");
+        count.className = "pager__count";
+        count.textContent = columnCount(column);
+
+        // as text: a name is whatever was typed
+        chip.append(columnName(column) + " ", count);
+        return chip;
+      }));
 
       markCurrent();
     }
@@ -251,23 +265,28 @@
     pager.addEventListener("click", function (event) {
       const chip = event.target.closest(".pager__chip");
       if (!chip) return;
-      board.scrollTo({
-        left: Number(chip.dataset.index) * board.clientWidth,
-        behavior: "smooth"
+      const column = columnEls().find(function (candidate) {
+        return candidate.dataset.status === chip.dataset.status;
       });
+      if (column) board.scrollTo({ left: offsetOf(column), behavior: "smooth" });
     });
 
     /* Scroll fires many times a frame on a flick; one read per frame is
        enough and keeps the main thread free for the scroll itself. */
     let queued = false;
-    board.addEventListener("scroll", function () {
+    function markSoon() {
       if (queued) return;
       queued = true;
       requestAnimationFrame(function () {
         queued = false;
         markCurrent();
       });
-    }, { passive: true });
+    }
+
+    board.addEventListener("scroll", markSoon, { passive: true });
+
+    // a resize changes how many columns fit without scrolling anything
+    new ResizeObserver(markSoon).observe(board);
 
     /* app.js redraws the board on every change, and i18n.js rewrites text
        nodes after it. Rebuilding only when the columns or their counts

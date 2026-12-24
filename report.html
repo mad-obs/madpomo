@@ -32,6 +32,10 @@
             <nav class="header__nav">
             <p class="header__date" id="header-date">loading...</p>
             <span class="header__sep" aria-hidden="true">|</span>
+            <a href="index.html" class="header__link">board</a>
+            <span class="header__sep" aria-hidden="true">|</span>
+            <a href="report.html" class="header__link header__link--active" aria-current="page">report</a>
+            <span class="header__sep" aria-hidden="true">|</span>
             <a href="settings.html" class="header__link">settings</a>
             <span class="header__sep" aria-hidden="true">|</span>
             <a href="about.html" class="header__link">about</a>
@@ -58,7 +62,7 @@
         </header>
         <aside class="sidebar" id="sidebar">
             <!-- The handle of the bottom sheet, on a phone. Hidden above
-                 720px, where the sidebar is just a column of the grid. -->
+                 900px, where the sidebar is just a column of the grid. -->
             <div class="sheet__head">
                 <span class="sheet__grip" aria-hidden="true"></span>
                 <button type="button" class="btn btn--icon sheet__close" id="sheet-close" aria-label="close the timer panel">x</button>
@@ -120,29 +124,36 @@
             <section class="toolbar">
                 <h1 class="toolbar__title">Pomodoro Report</h1>
                 <div class="segmented" id="range-switch">
-                    <button type="button" class="segmented__item segmented__item--active" data-range="7D">7D</button>
-                    <button type="button" class="segmented__item" data-range="30D">30D</button>
-                    <button type="button" class="segmented__item" data-range="ALL">ALL</button>
+                    <button type="button" class="segmented__item segmented__item--active" aria-pressed="true" data-range="7D">7D</button>
+                    <button type="button" class="segmented__item" aria-pressed="false" data-range="30D">30D</button>
+                    <button type="button" class="segmented__item" aria-pressed="false" data-range="ALL">ALL</button>
                 </div>
             </section>
 
             <div class="content">
+                <div class="insight">
+                    <div class="insight__text">
+                        <p class="insight__label">//Insight</p>
+                        <p class="insight__body" id="insight-body"></p>
+                    </div>
+                </div>
+
                 <section class="kpis" id="kpis"></section>
 
                 <section class="report-grid">
                     <div class="report-grid__left">
                         <div class="card">
-                            <h2 class="card__title">//Tasks x Pomodoros</h2>
-                            <div class="task-table">
-                                <div class="task-table__head">
-                                    <p class="task-table__col--name">task</p>
-                                    <p class="task-table__col--dots">pomodoros</p>
-                                    <p class="task-table__col--num">done</p>
-                                    <p class="task-table__col--num">pauses</p>
-                                    <p class="task-table__col--bar">follow-through</p>
+                            <h2 class="card__title" id="task-table-title">//Tasks x Pomodoros</h2>
+                            <div class="task-table" role="table" aria-labelledby="task-table-title">
+                                <div class="task-table__head" role="row">
+                                    <p class="task-table__col--name" role="columnheader">task</p>
+                                    <p class="task-table__col--dots" role="columnheader">pomodoros</p>
+                                    <p class="task-table__col--num" role="columnheader">done</p>
+                                    <p class="task-table__col--num" role="columnheader">pauses</p>
+                                    <p class="task-table__col--bar" role="columnheader">follow-through</p>
                                 </div>
 
-                                <div class="task-table__rows" id="task-table-rows"></div>
+                                <div class="task-table__rows" role="rowgroup" id="task-table-rows"></div>
 
                                 <div class="dots-legend">
                                     <div class="dots-legend__item">
@@ -158,13 +169,6 @@
                                         <span class="dot dot--available"></span><p>not followed through</p>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
-
-                        <div class="insight">
-                            <div class="insight__text">
-                                <p class="insight__label">//Insight</p>
-                                <p class="insight__body" id="insight-body"></p>
                             </div>
                         </div>
                     </div>
@@ -186,7 +190,7 @@
     </div>
 
     <!-- ======================================================================
-         Mobile shell. All of it is display:none above 720px (mobile.css), so
+         Mobile shell. All of it is display:none above 900px (mobile.css), so
          the desktop page is the same page it was.
 
          The timer bar is a mini player: it mirrors the sidebar's clock and

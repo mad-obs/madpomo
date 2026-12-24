@@ -38,12 +38,7 @@
   const desktopSteps = [
     {
       title: "welcome to madpomo",
-      body: "This is two things in one: a board for what you have to do, and a pomodoro timer for actually doing it. The tour covers both, takes about two minutes, and you can leave at any point."
-    },
-    {
-      title: "the board",
-      body: "Four columns to start with: to do, in progress, completed, cancelled. +column adds your own next to them. A task moves between columns when you press a button on its card, or when you drag it there yourself, and the number beside each name counts what is in it right now.",
-      target: ".board"
+      body: "This is two things in one: a board for what you have to do, and a pomodoro timer for actually doing it. The tour covers both, takes about a minute, and you can leave at any point."
     },
     {
       title: "adding a task",
@@ -58,14 +53,8 @@
     },
     {
       title: "everything is editable",
-      body: "Click the due date to pick one, the description to rewrite it, the title to rename it. Every edit saves when you click away or press Escape. There is no save button anywhere in this app.",
+      body: "Click the due date to pick one, the description to rewrite it, the title to rename it. Every edit saves when you click away, and Escape puts the old text back. There is no save button anywhere in this app.",
       target: ".task__due",
-      before: expandFirstCard
-    },
-    {
-      title: "subtasks",
-      body: "Break a task into steps. Click the box to tick one off, the text to rename it, the x to delete it. Subtasks are a checklist for you — they do not affect the timer or any of the numbers.",
-      target: ".checklist",
       before: expandFirstCard
     },
     {
@@ -76,39 +65,18 @@
     },
     {
       title: "the timer",
-      body: "Start pauses and resumes the countdown. Break ends the pomodoro early and begins a short break. Reset puts the clock back to the start of whatever phase you are in. The clock keeps running while you move between pages.",
+      body: "Start runs the clock and pauses it, in a pomodoro and in a break. Break ends the pomodoro early. During a break that button skips to the next pomodoro. Reset puts the clock back to the start of whatever phase you are in. The clock keeps running while you move around the app.",
       target: ".timer"
     },
     {
-      title: "cycles of four",
-      body: "Pomodoros come in cycles. #1 of 4 is the one you are attempting now. The last one in a cycle earns a long break instead of a short one, and then the count starts again. Both lengths, and how many pomodoros make a cycle, are in settings.",
-      target: "#phase-label"
-    },
-    {
       title: "what counts as finished",
-      body: "A pomodoro counts when the clock reaches 00:00. Take a break early or hit reset and it is logged as started but not finished. Finishing the task is different — the pomodoro is cut short, but by the work being done, so the report leaves it out of the percentage instead of counting it against you. The share you do reach 00:00 on is your follow-through.",
+      body: "A pomodoro counts when the clock reaches 00:00. Take a break early, hit reset, or leave the app closed past the end, and it is logged as started but not finished. If you finish the task first, the report leaves that pomodoro out of the percentage, because the work was done. The share you do reach 00:00 on is your follow-through.",
       target: "#clock"
     },
     {
-      title: "finishing and cancelling",
-      body: "Finish moves a task to completed. Cancel asks why first and keeps your reason on the card, so abandoned work stays visible instead of quietly disappearing. Only a card already in the cancelled column can be deleted for good.",
-      target: ".task__footer",
-      before: expandFirstCard
-    },
-    {
-      title: "dragging",
-      body: "Drag a card anywhere — into another column, or up and down inside the one it is in. A grey slot shows where it will land, and the order you leave it in is the order it keeps.",
-      target: ".board"
-    },
-    {
       title: "search",
-      body: "Search filters cards by title, description and subtask text as you type. Press / anywhere on the board to jump into it, and the column counts follow the filter.",
+      body: "Search filters cards by title, description and subtask text as you type. The column counts follow the filter. Three keys work anywhere on the board: / to search, N for a new task, P to start or pause the clock.",
       target: ".search"
-    },
-    {
-      title: "the sidebar numbers",
-      body: "Task overview counts tasks you have completed today, this week and this month, plus everything you have cancelled. Last 7D counts pomodoros instead — one square per finished pomodoro, with today's row marked in orange.",
-      target: ".sidebar .history"
     },
     {
       title: "the report",
@@ -116,18 +84,13 @@
       target: ".history__report"
     },
     {
-      title: "settings",
-      body: "Settings holds the timer lengths, cycle length, auto-start, the end-of-session sound, desktop notifications, export and import of your data, and this tutorial if you ever want it again.",
-      target: ".header__nav"
-    },
-    {
       title: "your data stays here",
-      body: "There is no account and no server. Everything you type lives in this browser only, which also means clearing your browser data clears madpomo. Export in settings writes a copy you can keep, and import reads it back. That is the whole app — go start a pomodoro."
+      body: "There is no account and no server. Everything you type stays on this device. If you use madpomo in a browser, clearing the browser data clears it too. Export in settings writes a copy you can keep, and import reads it back. Go start a pomodoro."
     }
   ];
 
   /* A phone is not the desktop layout at a smaller size. The sidebar is a
-     sheet, the columns are swiped one at a time, the header links are a tab
+     sheet, the columns are swiped, the header links are a tab
      bar, and a card is moved by tapping a column rather than dragging it. Six
      of the desktop steps describe something that is not on the screen, and
      five phone-only things had nobody to explain them, so the phone gets its
@@ -135,7 +98,7 @@
   const mobileSteps = [
     {
       title: "welcome to madpomo",
-      body: "This is two things in one: a board for what you have to do, and a pomodoro timer for actually doing it. The tour covers both, takes about two minutes, and you can leave at any point."
+      body: "This is two things in one: a board for what you have to do, and a pomodoro timer for actually doing it. The tour covers both, takes about a minute, and you can leave at any point."
     },
     {
       title: "four tabs",
@@ -143,19 +106,14 @@
       target: ".tabbar"
     },
     {
-      title: "one column at a time",
-      body: "A column is as wide as the screen, so swipe sideways to get between to do, in progress, completed and cancelled. These chips name every column and count what is in it — tap one to jump straight there instead of swiping.",
+      title: "swipe between columns",
+      body: "The board is wider than the screen, so swipe sideways to get between to do, in progress, completed and cancelled. These chips name every column and count what is in it. Tap one to jump straight there instead of swiping.",
       target: ".pager"
     },
     {
       title: "adding a task",
       body: "The + button on a column adds a task straight into it. Type a title and press enter to keep it. Every column except completed and cancelled has one.",
       target: "#add-todo-btn"
-    },
-    {
-      title: "search",
-      body: "Search filters cards by title, description and subtask text as you type, and the column counts follow the filter.",
-      target: ".search"
     },
     {
       title: "opening a card",
@@ -170,12 +128,6 @@
       before: expandFirstCard
     },
     {
-      title: "subtasks",
-      body: "Break a task into steps. Tap the box to tick one off, the text to rename it, the x to delete it. Subtasks are a checklist for you — they do not affect the timer or any of the numbers.",
-      target: ".checklist",
-      before: expandFirstCard
-    },
-    {
       title: "focus starts the clock",
       body: "Focus is the button that begins a pomodoro for that task. It moves the task to in progress, names it as the current task, and starts the countdown at whatever focus length you have set.",
       target: '.task__footer [data-action="focus"]',
@@ -183,44 +135,23 @@
     },
     {
       title: "moving a card",
-      body: "A column you have to swipe to is a column you cannot drag onto, so an open card carries a move to row: one tap per column. To reorder a card inside its own column, drag it by the :: grip in its title bar — that is the one spot that drags the card instead of scrolling the column.",
+      body: "A column you have to swipe to is a column you cannot drag onto, so an open card carries a move to row: one tap per column. To reorder a card inside its own column, drag it by the :: grip in its title bar. Dragging anywhere else scrolls the column.",
       target: ".task__move",
       before: expandFirstCard
     },
     {
-      title: "finishing and cancelling",
-      body: "Finish moves a task to completed. Cancel asks why first and keeps your reason on the card, so abandoned work stays visible instead of quietly disappearing. Only a card already in the cancelled column can be deleted for good.",
-      target: ".task__footer",
-      before: expandFirstCard
-    },
-    {
       title: "the timer bar",
-      body: "The clock, the phase, the task you are on, and one start button. It is on every screen, so the timer is never a tab away. Tap the left of it to open the panel underneath.",
+      body: "The clock, the phase, the task you are on, and one start button. It is on every screen, so the timer is never a tab away. Tap the left of it to open the panel with break, reset and the noise.",
       target: ".nowbar"
     },
     {
-      title: "the timer panel",
-      body: "Start pauses and resumes the countdown. Break ends the pomodoro early and begins a short break. Reset puts the clock back to the start of whatever phase you are in. Drag the handle at the top downwards to put the panel away.",
-      target: ".timer"
-    },
-    {
-      title: "cycles of four",
-      body: "Pomodoros come in cycles. #1 of 4 is the one you are attempting now. The last one in a cycle earns a long break instead of a short one, and then the count starts again. Both lengths, and how many pomodoros make a cycle, are in settings.",
-      target: "#phase-label"
-    },
-    {
       title: "what counts as finished",
-      body: "A pomodoro counts when the clock reaches 00:00. Take a break early or hit reset and it is logged as started but not finished. Finishing the task is different — the pomodoro is cut short, but by the work being done, so the report leaves it out of the percentage instead of counting it against you. The share you do reach 00:00 on is your follow-through.",
+      body: "A pomodoro counts when the clock reaches 00:00. Take a break early, hit reset, or leave the app closed past the end, and it is logged as started but not finished. If you finish the task first, the report leaves that pomodoro out of the percentage, because the work was done. The share you do reach 00:00 on is your follow-through.",
       target: "#clock"
     },
     {
-      title: "the numbers",
-      body: "Task overview counts tasks you have completed today, this week and this month, plus everything you have cancelled. Last 7D counts pomodoros instead, one square each, with today's row in orange. The report tab turns the same log into follow-through, pauses per pomodoro, focus time and a four-week trend.",
-      target: ".sidebar .history"
-    },
-    {
-      title: "keep it on your home screen",
-      body: "Your browser's menu has an add to home screen or install option. madpomo then opens like any other app: no browser bar, and no network needed. There is no account and no server either, so everything you type lives in this browser only — clearing your browser data clears madpomo, and export in settings writes a copy you can keep. Go start a pomodoro."
+      title: "your data stays here",
+      body: "If you opened madpomo in a browser, its menu can add it to your home screen. It then opens like any other app, with no network needed. There is no account and no server, so everything you type stays on this device. Clearing the browser data clears it, and export in settings writes a copy you can keep. Go start a pomodoro."
     }
   ];
 
@@ -242,7 +173,7 @@
      going on, so the spotlight still means something inside it.
      -------------------------------------------------------------------------- */
 
-  const phone = window.matchMedia("(max-width: 720px)");
+  const phone = window.matchMedia("(max-width: 900px)");
 
   function targetFor(step) {
     return step.target;
@@ -283,10 +214,7 @@
   }
 
   function clearHighlight() {
-    if (highlighted) {
-      highlighted.classList.remove("tour-highlight");
-      highlighted.style.scrollMarginBottom = "";
-    }
+    if (highlighted) highlighted.classList.remove("tour-highlight");
     highlighted = null;
   }
 
@@ -355,7 +283,9 @@
     progressEl.style.width = Math.round(((index + 1) / steps.length) * 100) + "%";
 
     backBtn.disabled = index === 0;
-    nextBtn.textContent = index === steps.length - 1 ? "done" : "next";
+    const last = index === steps.length - 1;
+    nextBtn.dataset.i18n = last ? "tour: done" : "";
+    nextBtn.textContent = last ? "done" : "next";
 
     const target = targetFor(step);
     const inSheet = syncSheet(target);
@@ -366,15 +296,14 @@
         el.classList.add("tour-highlight");
         highlighted = el;
 
+        /* Plain centring, on a phone as much as anywhere. The app and the
+           sheet are already shortened by the panel's height, so the box this
+           centres in is the box that is actually visible. An earlier version
+           added a bottom scroll margin to push the target up past the panel,
+           which over-scrolled once that was no longer needed: the margin was
+           taller than a short column's whole scroll range, so the target went
+           off the top instead of landing in the middle. */
         const reveal = function () {
-          /* On a phone the panel is pinned across the bottom, and centring
-             the target in the viewport lands some of them behind it. A bottom
-             scroll margin of two panels moves the centre up by one, which
-             clears it — and lets the browser do the scrolling, so this still
-             works inside the sheet and inside a scrolled column. */
-          if (phone.matches) {
-            el.style.scrollMarginBottom = panel.offsetHeight * 2 + "px";
-          }
           el.scrollIntoView({ block: "center", behavior: "smooth" });
         };
 
@@ -434,9 +363,8 @@
     // it cannot stay the clock's current task once it is gone
     if (MP.timer) MP.timer.taskRemoved(demo.id);
 
-    MP.tasks = MP.tasks.filter(function (task) {
-      return task.id !== demo.id;
-    });
+    // in place: app.js draws and saves this same array
+    MP.tasks.splice(MP.tasks.indexOf(demo), 1);
     MP.saveTasks();
     MP.dataChanged();
   }
@@ -451,6 +379,19 @@
     if (frameId === null) watchMask();
     nextBtn.focus();
   }
+
+  /* The window was made wider or narrower halfway: the other list, at the same
+     step if it has one. */
+  phone.addEventListener("change", function () {
+    if (panel.hidden) return;
+    const title = steps[index].title;
+    steps = phone.matches ? mobileSteps : desktopSteps;
+    if (!phone.matches) {
+      forgetPanelHeight();
+      document.body.classList.remove("sheet-open");
+    }
+    showStep(Math.max(0, steps.findIndex(function (step) { return step.title === title; })));
+  });
 
   /* The prompt is answered the moment it closes, however it closed, so the
      flag is written there and not only when the tour reaches the last step.
@@ -496,6 +437,8 @@
 
   document.addEventListener("keydown", function (event) {
     if (panel.hidden) return;
+    // that Escape, or that arrow, was for the field being typed in
+    if (event.defaultPrevented || event.target.closest("input, textarea, select")) return;
     if (event.key === "Escape") finish(false);
     if (event.key === "ArrowRight" && index < steps.length - 1) showStep(index + 1);
     if (event.key === "ArrowLeft") showStep(index - 1);
@@ -503,20 +446,67 @@
 
   /* ---- first run ---- */
 
-  /* Fires for both buttons, for Escape, and for any other way the dialog
-     closes — so the prompt is never asked twice once it has been seen. */
+  const firstQuestion = document.getElementById("welcome-first");
+  const notifyQuestion = document.getElementById("welcome-notify");
+
+  /* What the welcome window leads to, held while it asks about notifications.
+     Null on the welcome itself. */
+  let afterNotify = null;
+
+  /* Fires for every button, for Escape, and for any other way the dialog
+     closes, so the prompt is never asked twice once it has been seen. */
   welcome.addEventListener("close", function () {
     remember();
+    // Escape on the question is a "not now", and still gives the tour
+    if (afterNotify !== null) leaveWelcome(afterNotify);
   });
 
+  function leaveWelcome(choice) {
+    afterNotify = null;
+    if (welcome.open) welcome.close();
+    if (choice === "tour") start();
+    else finish(false);
+  }
+
+  /* The one time notifications are offered: the sound is off at every launch,
+     so without them the end of a session is easy to miss. Not asked when the
+     answer is already known. */
+  function answerWelcome(choice) {
+    const open = !MP.settings.desktopNotifications && MP.canNotify() && Notification.permission !== "denied";
+    if (!open) {
+      leaveWelcome(choice);
+      return;
+    }
+
+    afterNotify = choice;
+    firstQuestion.hidden = true;
+    notifyQuestion.hidden = false;
+    welcome.focus();   // the button that had it is gone
+  }
+
   document.getElementById("welcome-start").addEventListener("click", function () {
-    welcome.close();
-    start();
+    answerWelcome("tour");
   });
 
   document.getElementById("welcome-skip").addEventListener("click", function () {
-    welcome.close();
-    finish(false);
+    answerWelcome("skip");
+  });
+
+  document.getElementById("notify-skip").addEventListener("click", function () {
+    leaveWelcome(afterNotify);
+  });
+
+  /* The tour does not wait for the answer: a browser's question can stay open
+     for as long as nobody touches it. */
+  document.getElementById("notify-on").addEventListener("click", function () {
+    MP.askToNotify().then(function (answer) {
+      if (answer === "granted") {
+        MP.settings.desktopNotifications = true;
+        MP.saveSettings();
+      }
+      if (answer === "denied") MP.notice({ text: MP.NOTIFICATIONS_BLOCKED });
+    });
+    leaveWelcome(afterNotify);
   });
 
   const record = MP.read(MP.KEYS.tutorial, null);

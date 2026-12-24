@@ -19,7 +19,11 @@
   function renderSteppers() {
     page.querySelectorAll(".stepper").forEach(function (stepper) {
       const value = MP.settings[stepper.dataset.setting];
-      stepper.querySelector(".stepper__value").textContent = value;
+      const field = stepper.querySelector(".stepper__value");
+      // not under the hands of someone typing in it
+      if (field !== document.activeElement || !field.dataset.typed) field.value = value;
+      stepper.querySelector('[data-direction="down"]').disabled = value <= Number(stepper.dataset.min);
+      stepper.querySelector('[data-direction="up"]').disabled = value >= Number(stepper.dataset.max);
     });
   }
 
@@ -35,6 +39,7 @@
 
       group.querySelectorAll(".segmented__item").forEach(function (item) {
         item.classList.toggle("segmented__item--active", item.dataset.value === value);
+        item.setAttribute("aria-pressed", item.dataset.value === value ? "true" : "false");
       });
     });
   }
@@ -56,20 +61,58 @@
     renderAll();
   }
 
+  function setNumber(stepper, value) {
+    const min = Number(stepper.dataset.min);
+    const max = Number(stepper.dataset.max);
+    MP.settings[stepper.dataset.setting] = Math.min(max, Math.max(min, value));
+    applyChange();
+  }
+
+  /* The number between - and + can be typed, because from 25 to 50 is a lot of
+     clicks. It counts once it is done, so the clock does not follow every
+     digit on the way there. */
+  page.querySelectorAll(".stepper__value").forEach(function (field) {
+    const stepper = field.closest(".stepper");
+
+    function commit() {
+      if (!field.dataset.typed) return;
+      delete field.dataset.typed;
+      const typed = parseInt(field.value, 10);
+      if (Number.isFinite(typed)) setNumber(stepper, typed);
+      renderSteppers();
+    }
+
+    // the whole number is selected, so typing replaces it
+    field.addEventListener("focus", function () { field.select(); });
+    field.addEventListener("blur", commit);
+    field.addEventListener("input", function () {
+      field.dataset.typed = "yes";
+      field.value = field.value.replace(/\D/g, "").slice(0, 3);
+    });
+
+    field.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") commit();
+      if (event.key === "Escape") {
+        delete field.dataset.typed;
+        renderSteppers();
+      }
+      if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+        event.preventDefault();
+        delete field.dataset.typed;
+        setNumber(stepper, MP.settings[stepper.dataset.setting] + (event.key === "ArrowUp" ? 1 : -1));
+      }
+      if (["Enter", "Escape", "ArrowUp", "ArrowDown"].indexOf(event.key) !== -1) field.select();
+    });
+  });
+
   page.addEventListener("click", function (event) {
     const stepperBtn = event.target.closest(".stepper__btn");
 
     if (stepperBtn) {
       const stepper = stepperBtn.closest(".stepper");
-      const key = stepper.dataset.setting;
-      const min = Number(stepper.dataset.min);
-      const max = Number(stepper.dataset.max);
       const step = Number(stepper.dataset.step || 1);
       const direction = stepperBtn.dataset.direction === "down" ? -1 : 1;
-
-      const next = MP.settings[key] + direction * step;
-      MP.settings[key] = Math.min(max, Math.max(min, next));
-      applyChange();
+      setNumber(stepper, MP.settings[stepper.dataset.setting] + direction * step);
       return;
     }
 
@@ -91,18 +134,17 @@
 
     /* Desktop notifications need the browser's permission, and a browser
        only grants it from a real click, which this is. */
-    if (key === "desktopNotifications" && input.checked && "Notification" in window) {
+    if (key === "desktopNotifications" && input.checked && MP.canNotify()) {
       if (Notification.permission === "denied") {
         MP.settings[key] = false;
         input.checked = false;
-        window.alert("notifications are blocked for this site in your browser settings.");
-      } else if (Notification.permission !== "granted") {
-        Notification.requestPermission().then(function (result) {
-          if (result !== "granted") {
-            MP.settings[key] = false;
-            MP.saveSettings();
-            renderToggles();
-          }
+        window.alert(MP.translate(MP.NOTIFICATIONS_BLOCKED));
+      } else {
+        MP.askToNotify().then(function (answer) {
+          if (answer === "granted") return;
+          MP.settings[key] = false;
+          MP.saveSettings();
+          renderToggles();
         });
       }
     }
@@ -117,30 +159,7 @@
   const exportBtn = document.getElementById("export-btn");
 
   if (exportBtn) {
-    exportBtn.addEventListener("click", function () {
-      const payload = {
-        app: "madpomo",
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        settings: MP.settings,
-        columns: MP.columns,
-        tasks: MP.tasks,
-        sessions: MP.loadSessions()
-      };
-
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const today = new Date();
-      const stamp = today.getFullYear() + "-" + MP.pad2(today.getMonth() + 1) + "-" + MP.pad2(today.getDate());
-
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "madpomo-" + stamp + ".json";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-    });
+    exportBtn.addEventListener("click", MP.exportData);
   }
 
   /* --------------------------------------------------------------------------
@@ -211,10 +230,11 @@
 
     document.getElementById("import-dialog-confirm").addEventListener("click", function () {
       if (!pendingBackup) return;
-      MP.applyBackup(pendingBackup);
+      const imported = MP.applyBackup(pendingBackup);
       pendingBackup = null;
       importDialog.close();
-      window.location.reload();
+      if (imported) window.location.reload();
+      else setImportProblem("there is not enough storage for that backup. nothing was imported.");
     });
   }
 
@@ -226,6 +246,7 @@
 
   if (tutorialBtn) {
     tutorialBtn.addEventListener("click", function () {
+      MP.keepSound();
       window.location.href = "index.html?tour=1";
     });
   }
@@ -288,6 +309,8 @@
     });
 
     document.getElementById("reset-dialog-confirm").addEventListener("click", function () {
+      // a running clock would save itself again before the page reloads
+      MP.frozen = true;
       Object.keys(MP.KEYS).forEach(function (name) {
         try {
           localStorage.removeItem(MP.KEYS[name]);
@@ -301,5 +324,7 @@
     });
   }
 
+  // another window may have changed a setting
+  MP.onDataChanged(renderAll);
   renderAll();
 })();

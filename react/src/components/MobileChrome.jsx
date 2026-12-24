@@ -1,7 +1,7 @@
 /* The mobile furniture: the dimmer behind the bottom sheet, the timer bar,
    and the tab bar that carries the links the header gives up on a phone.
 
-   All of it is display:none above 720px (mobile.css), so this renders on
+   All of it is display:none above 900px (mobile.css), so this renders on
    every screen and costs a desktop nothing but a few nodes.
 
    Unlike the plain-JS build — where the bar has to watch the sidebar's DOM to
@@ -19,7 +19,7 @@ const TABS = [
 ];
 
 export default function MobileChrome({ route, sheetOpen, onToggleSheet, onCloseSheet }) {
-  const { settings, tasks, timer, startOrPause } = useMadpomo();
+  const { settings, tasks, timer, startOrPause, phaseLength } = useMadpomo();
   const currentTask = tasks.find((task) => task.id === timer.taskId);
 
   return (
@@ -42,7 +42,7 @@ export default function MobileChrome({ route, sheetOpen, onToggleSheet, onCloseS
           </span>
         </button>
         <button type="button" className="btn btn--primary nowbar__action" onClick={startOrPause}>
-          {startLabel(timer)}
+          {startLabel(timer, phaseLength(timer.phase, timer.cycle))}
         </button>
       </div>
 

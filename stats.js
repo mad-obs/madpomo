@@ -67,6 +67,24 @@ MP.formatHeaderDate = function (date) {
   return MP.WEEKDAYS_LONG[date.getDay()] + " . " + MP.formatDate(date) + " . " + MP.formatTime(date, true);
 };
 
+/* The due date of a closed card, or null when there is nothing to show: no
+   date, a date that is free text from an old save, or a task that is over.
+   The time is only there on the day itself, when it decides whether the task
+   is late, and the year only when it is another one. */
+MP.deadline = function (task, now) {
+  if (!task.dueDate || task.status === "completed" || task.status === "cancelled") return null;
+  const due = new Date(task.dueDate);
+  if (isNaN(due.getTime())) return null;
+
+  const today = new Date(now);
+  let text = MP.pad2(due.getDate()) + "/" + MP.MONTHS_SHORT[due.getMonth()];
+  if (due.getFullYear() !== today.getFullYear()) text = text + "/" + due.getFullYear();
+  if (due.toDateString() === today.toDateString()) text = text + " | " + MP.formatTime(due);
+
+  const late = due.getTime() < now;
+  return { late: late, text: (late ? "late: " : "due: ") + text };
+};
+
 /* "10h 50m", "50m", "0m" */
 MP.formatDuration = function (seconds) {
   const totalMinutes = Math.round(seconds / 60);
@@ -240,14 +258,17 @@ MP.weeklyTrend = function (sessions, weeks) {
   const rows = [];
 
   for (let back = count - 1; back >= 0; back = back - 1) {
-    const from = thisWeekStart.getTime() - back * 7 * MP.DAY_MS;
+    // by date and not by milliseconds: a clock change would land on the day before
+    const start = new Date(thisWeekStart);
+    start.setDate(start.getDate() - back * 7);
+    const from = start.getTime();
     const range = { from: from, to: from + 7 * MP.DAY_MS };
     const summary = MP.summarize(MP.inRange(sessions, range));
 
     rows.push({
-      label: back === 0 ? "this week" : "w-" + back,
+      label: back === 0 ? "this week" : MP.pad2(start.getDate()) + "/" + MP.MONTHS_SHORT[start.getMonth()],
       pct: summary.followThrough,
-      total: summary.total
+      judged: summary.judged
     });
   }
 

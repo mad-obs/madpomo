@@ -12,6 +12,7 @@
      6. Settings Page Only    — settings.html (settings grid, stepper, toggle, danger zone)
      7. About Page Only       — about.html (avatar, hero, numbered items)
      8. Responsive            — small-screen layout changes (shell-level, shared)
+     9. Windows high contrast — the facts that backgrounds carry
 
    The phone build lives in mobile.css, loaded after this file. It owns the
    bottom tab bar, the timer bar, the sidebar-as-bottom-sheet, the swipeable
@@ -53,7 +54,8 @@
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-accent) var(--color-surface-raised);
+  /* grey: the accent is for what is active, and a scrollbar is not */
+  scrollbar-color: var(--color-text-disabled) var(--color-surface-raised);
 }
 
 *::-webkit-scrollbar {
@@ -66,12 +68,12 @@
 }
 
 *::-webkit-scrollbar-thumb {
-  background: var(--color-accent);
+  background: var(--color-text-disabled);
   border-radius: var(--radius-none);
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: var(--color-accent-hover);
+  background: var(--color-text-secondary);
 }
 
 html, body {
@@ -146,6 +148,30 @@ button, a, [role="button"], summary, .segmented__item, .toggle,
   outline-offset: calc(-1 * var(--border-width-focus, 2px));
 }
 
+/* On an orange control the orange ring cannot be seen, so there it is dark and
+   one line further in. */
+.btn--primary:focus-visible,
+.segmented__item--active:focus-visible,
+.noise__type[aria-pressed="true"]:focus-visible,
+.pager__chip[aria-current="true"]:focus-visible,
+.toggle__input:checked:focus-visible + .toggle {
+  outline-color: var(--color-text-on-accent);
+  outline-offset: calc(-2 * var(--border-width-focus, 2px));
+}
+
+/* A button that looks like the text around it: a task's title, its due date,
+   its subtasks. It can be reached with the keyboard, and nothing else about
+   it changes. Before the components, so any of them can still override it. */
+.text-btn {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  letter-spacing: inherit;
+  text-align: left;
+  text-transform: inherit;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
@@ -203,6 +229,11 @@ button, a, [role="button"], summary, .segmented__item, .toggle,
 }
 
 .header__link:hover {
+  color: var(--color-accent);
+}
+
+/* the page you are on */
+.header__link--active {
   color: var(--color-accent);
 }
 
@@ -285,9 +316,8 @@ button, a, [role="button"], summary, .segmented__item, .toggle,
 
 .timer {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: var(--space-4);
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .timer__clock {
@@ -298,22 +328,25 @@ button, a, [role="button"], summary, .segmented__item, .toggle,
   font-variant-numeric: tabular-nums;
 }
 
+/* The three buttons share the row under the clock. Each one gets the room its
+   label needs and an equal share of what is left, because "start break" and
+   "reset" at the same width would not fit the narrowest sidebar. */
 .timer__actions {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  /* wide enough for the longest label ("resume"), so the column does not
-     resize when start becomes pause or resume */
-  width: 112px;
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* all three buttons share one width, whatever their label */
+.timer__actions li {
+  flex: 1 1 auto;
+}
+
 .timer__actions .btn {
   width: 100%;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-1);
+  white-space: nowrap;
 }
 
 /* //noise — four generated noises (noise.js) and one volume bar */
@@ -745,6 +778,17 @@ button, a, [role="button"], summary, .segmented__item, .toggle,
   font-size: var(--font-size-sm);
 }
 
+/* One of two questions in the same dialog, in the plain build. */
+.dialog__step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dialog__step[hidden] {
+  display: none;
+}
+
 /* A dialog used as a document: terms, privacy. Taller, scrolls, tighter
    rhythm so headings sit with their paragraph. */
 .dialog--doc {
@@ -774,7 +818,14 @@ button, a, [role="button"], summary, .segmented__item, .toggle,
   border-bottom: none;
 }
 
+/* the text beside it wraps, the button does not */
+.setting > .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
 .setting__text {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -864,8 +915,39 @@ button.link {
   outline: 0;
 }
 
-.search__input::placeholder {
-  color: var(--color-text-disabled);
+.search__input::placeholder,
+.task__head-input::placeholder,
+.column__name-input::placeholder,
+.dialog__input::placeholder {
+  color: var(--color-text-secondary);
+}
+
+/* The one line for a search that finds nothing. */
+.board-message {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) 0;
+  color: var(--color-text-secondary);
+}
+
+.board-message:empty {
+  display: none;
+}
+
+/* These three fields have no box of their own. The ring goes on the row they
+   sit in, so it does not touch the letters. */
+.task__head:has(.task__head-input:focus-visible),
+.column__head:has(.column__name-input:focus-visible),
+.checklist .search__input:focus-visible {
+  outline: var(--border-width-focus) solid var(--color-border-focus);
+  outline-offset: calc(-1 * var(--border-width-focus));
+}
+
+.checklist .search__input {
+  min-height: var(--size-icon-button);
+  padding: 0 var(--space-2);
 }
 
 .board {
@@ -908,6 +990,11 @@ button.link {
   text-transform: uppercase;
 }
 
+.column__head:has(.column__name-input) {
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+}
+
 .column__head {
   display: flex;
   align-items: center;
@@ -925,11 +1012,23 @@ button.link {
 }
 
 .column__count {
+  flex: none;
   color: var(--color-text-secondary);
   font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+/* the name of a column you added: it looks like the other names and renames
+   on a click. One line, so the count and the buttons stay level with the other
+   columns; the whole name is in its title. */
+.column__rename {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .column__tools {
+  flex: none;
   display: flex;
   gap: var(--space-2);
 }
@@ -946,13 +1045,40 @@ button.link {
   background: var(--color-surface-raised);
 }
 
-.task:has(.task__toggle:checked) {
+/* The task the clock is running a pomodoro for. The accent on this edge means
+   that and nothing else, so an open card keeps the grey one. */
+.task--running {
   border-left-color: var(--color-accent);
 }
 
-/* the task the timer is counting for — the one active item on the board */
-.task--current {
-  border-left-color: var(--color-accent);
+/* What the clock is doing with this task, over its title. A pause and a break
+   are said in grey: nothing is being worked on. */
+.task__state {
+  padding: var(--space-2) var(--space-3) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+}
+
+.task--running .task__state {
+  color: var(--color-accent);
+}
+
+/* The due date of a closed card. An open one has the whole line in its body. */
+.task__deadline {
+  margin-top: calc(-1 * var(--space-2));
+  padding: 0 var(--space-3) var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+}
+
+.task__deadline--late {
+  color: var(--color-feedback-danger);
+}
+
+.task__toggle:checked ~ .task__deadline {
+  display: none;
 }
 
 .task__head {
@@ -967,6 +1093,21 @@ button.link {
 
 .task__head-label {
   cursor: pointer;
+}
+
+/* A pasted link is one word to the browser. It breaks where it has to instead
+   of pushing the card wider than its column. */
+.task__head-label,
+.task__notes,
+.task__reason,
+.checklist__item-label,
+.column__title,
+.sidebar__subtitle,
+.dialog__task,
+.task-table__name,
+.insight__body {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .task__head-input {
@@ -1007,6 +1148,16 @@ button.link {
   cursor: pointer;
 }
 
+.task__due--late {
+  color: var(--color-feedback-danger);
+}
+
+/* nothing written yet: grey, so an empty field does not read as a filled one */
+.task__due--empty,
+.task__notes[data-app-text] {
+  color: var(--color-text-secondary);
+}
+
 .task__due-input {
   width: 100%;
   min-height: var(--size-control-height);
@@ -1040,6 +1191,9 @@ button.link {
   background: var(--color-surface-chrome);
   font-size: var(--font-size-sm);
   overflow-y: auto;
+  /* people copy out of their notes, so this is not a button to the mouse */
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 .task__notes-input {
@@ -1083,15 +1237,29 @@ button.link {
   cursor: pointer;
 }
 
+/* "[ ]" has a space in it, and a narrow column would break the line there. */
+.checklist__item-box {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* at the right edge, so they line up whatever the length of the text */
 .subtask__delete {
+  flex: none;
+  margin-left: auto;
+  padding-inline: var(--space-1);
   color: var(--color-feedback-danger);
   font-size: var(--font-size-xs);
   cursor: pointer;
-  opacity: 0;
+  position: relative;
 }
 
-.checklist__item:hover .subtask__delete {
-  opacity: 1;
+/* The x is 7px wide. This makes the area that answers a click bigger than the
+   letter, without drawing anything. */
+.subtask__delete::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-1)) calc(-1 * var(--space-2));
 }
 
 .checklist__item--ghost {
@@ -1099,10 +1267,113 @@ button.link {
   cursor: pointer;
 }
 
-.checklist__item--ghost:hover {
+.checklist__item--ghost:hover,
+.checklist__item--ghost:has(:focus-visible) {
   opacity: 1;
 }
 
+
+/* Which column the card is in, and the way to another one without dragging.
+   A phone has a row of chips for this instead (mobile.css). */
+.task__column {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.task__column-label {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+}
+
+.task__column-select {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--size-control-height);
+  padding: 0 var(--space-3);
+  background: transparent;
+  border: var(--border-width-thin) solid var(--color-border-strong);
+  border-radius: var(--radius-none);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.task__column-option {
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+}
+
+/* Chrome and Edge let a page style the opened list too. It stays the browser's
+   own control, so the keyboard and a screen reader work as they always do.
+   Other browsers open their own list in these colours. */
+@supports (appearance: base-select) {
+  .task__column-select,
+  .task__column-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .task__column-select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+    line-height: var(--line-height-tight);
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .task__column-select:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  .task__column-select::picker-icon {
+    content: "v";
+    flex: none;
+    color: var(--color-text-secondary);
+    text-transform: none;
+  }
+
+  .task__column-select::picker(select) {
+    /* as wide as the box, so a long name wraps instead of covering the board */
+    width: anchor-size(width);
+    max-height: calc(var(--space-10) * 8);
+    padding: 0;
+    background: var(--color-surface-card);
+    border: var(--border-width-thin) solid var(--color-border-strong);
+    border-radius: var(--radius-none);
+  }
+
+  .task__column-option {
+    min-height: var(--size-icon-button);
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-tight);
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    cursor: pointer;
+  }
+
+  /* the column it is in: the accent says it, so no tick */
+  .task__column-option:checked {
+    color: var(--color-accent);
+  }
+
+  .task__column-option::checkmark {
+    display: none;
+  }
+
+  .task__column-option:hover,
+  .task__column-option:focus-visible {
+    background: var(--color-surface-raised);
+  }
+}
 
 .task__footer {
   display: flex;
@@ -1113,7 +1384,45 @@ button.link {
    instead of each padding itself out to its label */
 .task__footer .btn {
   flex: 1;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-1);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
+/* A message in the corner: a failed save, or an undo. The same box as the
+   tour, without its accent edge. Empty means nothing to say. */
+.notice {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: 1060;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 380px;
+  max-width: calc(100vw - var(--space-8));
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-card);
+  border: var(--border-width-thin) solid var(--color-border-strong);
+}
+
+.notice:empty {
+  display: none;
+}
+
+.notice__text {
+  flex: 1;
+  font-size: var(--font-size-sm);
+}
+
+.notice .btn {
+  flex: 0 0 auto;
+}
+
+/* the tour's panel owns that corner while it is open */
+body.tour-running .notice {
+  top: calc(var(--size-header-height) + var(--space-4));
+  bottom: auto;
 }
 
 /* The guided tour. A panel rather than a dialog, so the element each step
@@ -1273,6 +1582,7 @@ button.link {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  container-type: inline-size;
 }
 
 /* Filled by report.js — one row per task with sessions in the range */
@@ -1404,9 +1714,39 @@ button.link {
   font-size: var(--font-size-xs);
 }
 
+/* The four columns after the name need about 630px. Below 790 the name was
+   left with so little that it broke after every word, so it takes a line of
+   its own and the numbers go under it, the way they do on a phone. */
+@container (max-width: 790px) {
+  .task-table__head,
+  .task-table__row {
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .task-table__col--name,
+  .task-table__name {
+    flex: 1 0 100%;
+  }
+
+  .task-table__col--dots,
+  .dots {
+    flex: 1;
+    flex-wrap: wrap;
+    width: auto;
+    min-width: 0;
+  }
+
+  .task-table__col--bar,
+  .bar {
+    width: calc(var(--space-10) * 3);
+  }
+}
+
 .dots-legend {
   display: flex;
-  gap: var(--space-5);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
   align-items: center;
 }
 
@@ -1570,8 +1910,20 @@ button.link {
   cursor: pointer;
 }
 
+.stepper__btn:disabled {
+  border-color: var(--color-border);
+  background: var(--color-surface-card);
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+/* a field that looks like the plain number it used to be */
 .stepper__value {
-  min-width: calc(var(--space-10) + var(--space-4));
+  width: calc(var(--space-10) + var(--space-4));
+  height: var(--size-icon-button);
+  padding: 0;
+  border: 0;
+  background: none;
   text-align: center;
   font-weight: var(--font-weight-bold);
 }
@@ -1593,8 +1945,25 @@ button.link {
   background: var(--color-text-secondary);
 }
 
+/* Out of sight but not `hidden`, which would also take it away from the
+   keyboard. The label beside it is what is drawn. The row is its anchor:
+   without one, a switch below the fold makes the whole page scroll. */
+.setting {
+  position: relative;
+}
+
 .toggle__input {
   position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.toggle__input:focus-visible + .toggle {
+  outline: var(--border-width-focus, 2px) solid var(--color-border-focus);
+  outline-offset: calc(-1 * var(--border-width-focus, 2px));
 }
 
 .toggle__input:checked + .toggle {
@@ -1724,28 +2093,119 @@ button.link {
    8. Responsive — small-screen layout changes (shell-level, shared)
    -------------------------------------------------------------------------- */
 
-@media (max-width: 900px) {
-  .app {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--size-header-height) auto minmax(0, 1fr);
-    grid-template-areas: "header" "sidebar" "main";
-    height: auto;
-    min-height: 100vh;
+/* The two columns of the report need about 950px between them, and the sidebar
+   takes the rest of the window. With less, the table was squeezed until its
+   names broke word by word, so the right column goes under the left one. */
+@media (max-width: 1320px) {
+  .report-grid {
+    flex-direction: column;
   }
-  .sidebar {
-    border-right: 0;
-    border-bottom: var(--border-width-thin) solid var(--color-border);
+
+  .report-grid__right {
+    width: 100%;
   }
-  .board {
-    min-height: 60vh;
+}
+
+/* From here down to 901px the date, five links and two flags share the row with
+   the brand, and Portuguese with a 12-hour clock is the longest. Below that,
+   mobile.css takes over. */
+@media (max-width: 1100px) {
+  .header,
+  .header__link {
+    font-size: var(--font-size-xs);
   }
-  .header__date {
-    display: none;
+
+  .header__nav {
+    gap: var(--space-2);
   }
-  .tour {
-    right: var(--space-4);
-    bottom: var(--space-4);
-    left: var(--space-4);
-    width: auto;
+}
+
+/* --------------------------------------------------------------------------
+   9. Windows high contrast
+
+   In this mode the browser replaces every background with one colour, and
+   this app says a lot with backgrounds: which noise is on, how loud, how far
+   a bar goes. These put the same facts back in the system's own colours.
+   -------------------------------------------------------------------------- */
+
+@media (forced-colors: active) {
+  .noise__type[aria-pressed="true"],
+  .segmented__item--active,
+  .pager__chip[aria-current="true"],
+  .toggle__input:checked + .toggle {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+  }
+
+  .toggle__knob,
+  .toggle__input:checked + .toggle .toggle__knob {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .toggle__input:checked + .toggle .toggle__knob {
+    background: HighlightText;
+  }
+
+  .noise__slider::-webkit-slider-runnable-track {
+    forced-color-adjust: none;
+    background: linear-gradient(
+      to right,
+      Highlight 0 var(--noise-fill, 40%),
+      GrayText var(--noise-fill, 40%) 100%
+    );
+  }
+
+  .noise__slider::-webkit-slider-thumb {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .history__cell,
+  .dot,
+  .bar__value,
+  .pause-bar__value,
+  .trend__bar,
+  .tour__progress-value {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .dot--paused {
+    background: Canvas;
+    border-color: Highlight;
+  }
+
+  .task--running {
+    border-left-color: Highlight;
+  }
+
+  .header__link--active {
+    text-decoration: underline;
+  }
+
+  .task__column-option:checked {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .dot--early {
+    background: linear-gradient(to top, Highlight 55%, Canvas 55%);
+  }
+
+  .dot--available {
+    background: Canvas;
+    border-color: GrayText;
+  }
+
+  .btn--primary:focus-visible,
+  .segmented__item--active:focus-visible,
+  .noise__type[aria-pressed="true"]:focus-visible,
+  .pager__chip[aria-current="true"]:focus-visible,
+  .toggle__input:checked:focus-visible + .toggle {
+    outline-color: CanvasText;
   }
 }

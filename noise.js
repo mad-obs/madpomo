@@ -15,9 +15,9 @@
    bar ever touches it — which is why switching noise cannot move the level
    the user chose.
 
-   The sidebar is on every page, so this file runs on every page. The choice
-   and the volume live in madpomo.settings, which is what lets the noise come
-   back after navigating from the board to the report.
+   The sidebar is on every page, so this file runs on every page. The volume
+   is a saved setting. The choice is not: storage.js carries it from page to
+   page, and every launch starts with it off.
    ========================================================================== */
 
 window.MP = window.MP || {};
@@ -46,12 +46,6 @@ MP.noise = (function () {
      lifting for the four to feel like the same amount of sound. These two are
      judged by ear — change them if your own ears disagree. */
   const TRIM = { white: 0.75, pink: 1, brown: 1.3, green: 1 };
-
-  /* Resume whatever was playing when a page opens. Browsers refuse to let a
-     page make sound before it has been interacted with, so a blocked context
-     is woken by the first click or key press instead. Set this to false to
-     make every page load start silent. */
-  const RESUME_ON_LOAD = true;
 
   /* --------------------------------------------------------------------------
      The four generators
@@ -407,10 +401,24 @@ MP.noise = (function () {
 
   render();
 
-  if (RESUME_ON_LOAD && TYPES.indexOf(MP.settings.noiseType) !== -1) {
-    play(MP.settings.noiseType);
+  /* Make the sound match MP.settings.noiseType. At launch that is always
+     null (storage.js), so nothing plays; it only holds a noise when the user
+     came here from another page with one on. Browsers can refuse to let the
+     new page make sound before it has been interacted with, so a blocked
+     context is woken by the first click or key press instead. */
+  function follow() {
+    const wanted = TYPES.indexOf(MP.settings.noiseType) === -1 ? null : MP.settings.noiseType;
+    if (wanted === current) return;
+
+    if (wanted) {
+      play(wanted);
+    } else {
+      silence();
+    }
     render();
   }
+
+  follow();
 
   return {
     select: select,
