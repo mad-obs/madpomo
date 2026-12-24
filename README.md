@@ -15,7 +15,9 @@ The interface is deliberately minimalist: no motion or animation, no external UI
 - **Report** — a summary of pomodoros completed, follow-through rate, pauses, and task-level stats, with a short written insight based on your own numbers.
 - **Settings** — timer lengths, notification preferences, and data controls.
 
-Clicking the "x" on a card is meant to mark it as cancelled rather than deleted, prompting for a short reason so cancellations show up as data in the report instead of just disappearing.
+Cancelling a card asks for a short reason and moves it to the cancelled column. Only a cancelled card can be deleted. The sidebar counts your cancelled tasks.
+
+Sound is off every time the app opens. The noise and the tone at the end of a session play only after you turn them on.
 
 ## Data & privacy
 
@@ -37,7 +39,7 @@ No build step and no dependencies. Open `index.html` and it runs.
 
 | File | What it does |
 |---|---|
-| `storage.js` | the four `localStorage` keys, defaults, and the shared `MP` namespace |
+| `storage.js` | the six `localStorage` keys, defaults, and the shared `MP` namespace |
 | `stats.js` | dates and every number the report and sidebar show |
 | `timer.js` | the pomodoro timer, on every page |
 | `shell.js` | header date, task overview, 7-day heatmap |
@@ -52,15 +54,26 @@ Each focus session is written to `madpomo.sessions` with how long it ran, how ma
 
 - [x] JavaScript: timer logic, `localStorage` persistence, task cancellation with reason capture, live report calculations
 - [x] Rebuild in React + Vite as a single page, as a comparison to the plain-JS version
-- [ ] Windows install package (Tauri), with real Windows toast notifications instead of browser ones
-- [ ] Language support: en-US and pt-BR
+- [x] Windows install package (Tauri), with real Windows toast notifications instead of browser ones
+- [x] Language support: en-US and pt-BR
 
 ## Versions
 
 - **Design demo** — HTML and CSS only, nothing wired up. A frozen snapshot of the markup and the design system, for anyone who wants to read those without the app around them. Branch `demo-html-css`.
 - **Web app** — the full thing described above, plain JavaScript, no build step. Four HTML pages, one per view.
 - **React app** — the same app as a single page, in `react/`. Clicking settings, the report or about swaps the view without a reload, and the pomodoro keeps counting while you move around. Same `localStorage` keys and the same `style.css`, so the two versions share both their data and their design system. `npm run dev` to run it, `npm run build` for `react/dist`.
-- **Windows app** — planned. The same code in a Tauri shell, so the end of a pomodoro raises a real Windows notification in the corner whether or not a browser is open. See `TODO.md` for the plan.
+- **Windows app** — the React app in a Tauri window, in `react/src-tauri/`, so the end of a pomodoro raises a real Windows notification whether or not a browser is open. Its data is separate from the browser's: export there, import here. It is not signed yet, so Windows may warn about an unknown publisher.
+
+### Building the Windows app
+
+It needs Node, Rust and the Microsoft C++ build tools. In `react/`:
+
+```
+npm install
+npm run build:windows
+```
+
+The installer ends up in `react/src-tauri/target/release/bundle/nsis`. The first run downloads the Rust packages and the NSIS installer tool. The interface alone is `npm run build:windows-ui`, which writes to `react/dist-windows`.
 
 ## License
 

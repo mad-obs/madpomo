@@ -1,0 +1,57 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "madpomo",
+  "mainBinaryName": "madpomo",
+  "version": "1.1.0",
+  "identifier": "com.madobs.madpomo",
+  "build": {
+    "beforeBuildCommand": "npm run build:windows-ui",
+    "frontendDist": "../dist-windows"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "madpomo",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 400,
+        "minHeight": 600,
+        "center": true,
+        "preventOverflow": true,
+        "backgroundColor": "#0a0a0a",
+        "devtools": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "capabilities": ["main"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Marcos Ferrs",
+    "copyright": "Copyright 2026 Marcos Ferrs",
+    "license": "Apache-2.0",
+    "homepage": "https://github.com/mad-obs/madpomo",
+    "category": "Productivity",
+    "shortDescription": "A task board with a pomodoro timer built into it",
+    "icon": ["icons/icon.ico"],
+    "resources": {
+      "../../LICENSE": "licenses/LICENSE.txt",
+      "../../NOTICE": "licenses/NOTICE.txt",
+      "../../fonts/OFL.txt": "licenses/SPACE-MONO-OFL.txt",
+      "THIRD-PARTY-LICENSES.txt": "licenses/THIRD-PARTY-LICENSES.txt"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "languages": ["English", "PortugueseBR"],
+        "displayLanguageSelector": true
+      }
+    }
+  }
+}

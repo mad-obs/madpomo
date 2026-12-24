@@ -1,11 +1,13 @@
 {
   "name": "madpomo-react",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:windows-ui": "vite build --mode windows",
+    "build:windows": "node scripts/build-windows.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -13,7 +15,8 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
     "@vitejs/plugin-react": "^6.1.2",
-    "vite": "^8.3.5"
+    "vite": "8.3.7"
   }
 }
