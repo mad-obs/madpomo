@@ -120,9 +120,14 @@ export function MadpomoProvider({ children }) {
   /* ---- the session log ------------------------------------------------ */
 
   /* Writes one row and says whether it wrote. Called outside state updaters,
-     because it touches localStorage and updaters have to stay pure. */
+     because it touches localStorage and updaters have to stay pure.
+
+     `endedBy` names what stopped the session, because there are three
+     outcomes and a boolean holds two. The clock reaching 00:00 is
+     follow-through, finishing the task is not a failure either, and the rest
+     gave up. sessionOutcome in lib/stats.js reads it. */
   const logSession = useCallback(
-    (snapshot, completed) => {
+    (snapshot, endedBy) => {
       if (snapshot.sessionStartedAt === null) return false;
 
       const total = snapshot.sessionTotal === null ? 0 : snapshot.sessionTotal;
@@ -137,7 +142,11 @@ export function MadpomoProvider({ children }) {
         startedAt: snapshot.sessionStartedAt,
         endedAt: Date.now(),
         seconds,
-        completed,
+        endedBy,
+        /* Derived, never passed in. A log written before endedBy existed has
+           only this field, and sessionOutcome falls back to it, so old rows
+           and restored backups keep reading the way they always did. */
+        completed: endedBy === "clock",
         pauses: snapshot.sessionPauses
       });
 
@@ -197,7 +206,7 @@ export function MadpomoProvider({ children }) {
     let counted = false;
 
     if (wasFocus) {
-      counted = logSession(timer, true);
+      counted = logSession(timer, "clock");
       if (counted) {
         setTasks((list) =>
           list.map((task) => (task.id === timer.taskId ? { ...task, cyclesUsed: task.cyclesUsed + 1 } : task))
@@ -284,7 +293,7 @@ export function MadpomoProvider({ children }) {
 
   const takeBreak = useCallback(() => {
     if (timer.phase === "break") return;
-    logSession(timer, false);
+    logSession(timer, "break");
     setTimer((t) => ({
       ...clearSession(t),
       phase: "break",
@@ -294,13 +303,13 @@ export function MadpomoProvider({ children }) {
   }, [timer, settings, logSession]);
 
   const reset = useCallback(() => {
-    logSession(timer, false);
+    logSession(timer, "reset");
     setTimer((t) => ({ ...clearSession(t), timeLeft: lengthFor(t.phase, t.cycle, settings), isRunning: false }));
   }, [timer, settings, logSession]);
 
   const focusTask = useCallback(
     (taskId) => {
-      logSession(timer, false);
+      logSession(timer, "refocus");
       setTimer((t) =>
         openSession({
           ...clearSession(t),
@@ -314,12 +323,13 @@ export function MadpomoProvider({ children }) {
     [timer, settings, logSession]
   );
 
-  /* The task being counted was finished or removed: the pomodoro was cut
-     short, so it is logged as started but not finished. */
+  /* The task being counted is leaving the clock. The pomodoro is cut short
+     either way, and this used to log both the same. Finishing the work is not
+     abandonment; cancelling or deleting it is. */
   const releaseTask = useCallback(
-    (taskId) => {
+    (taskId, endedBy) => {
       if (timer.taskId !== taskId) return;
-      logSession(timer, false);
+      logSession(timer, endedBy);
       setTimer((t) => ({ ...clearSession(t), taskId: null, isRunning: false }));
     },
     [timer, logSession]
@@ -339,7 +349,7 @@ export function MadpomoProvider({ children }) {
 
   const removeTask = useCallback(
     (taskId) => {
-      releaseTask(taskId);
+      releaseTask(taskId, "task-removed");
       setTasks((list) => list.filter((task) => task.id !== taskId));
     },
     [releaseTask]
@@ -348,7 +358,8 @@ export function MadpomoProvider({ children }) {
   /* One door in, so the timestamps the report needs are always written. */
   const setTaskStatus = useCallback(
     (taskId, status, reason) => {
-      if (status === "completed" || status === "cancelled") releaseTask(taskId);
+      if (status === "completed") releaseTask(taskId, "task-finished");
+      else if (status === "cancelled") releaseTask(taskId, "task-removed");
 
       setTasks((list) =>
         list.map((task) => {

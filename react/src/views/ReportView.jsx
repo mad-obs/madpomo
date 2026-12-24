@@ -7,6 +7,7 @@ import {
   pauseHistogram,
   previousRange,
   rangeFor,
+  sessionOutcome,
   summarize,
   weeklyTrend
 } from "../lib/stats.js";
@@ -17,9 +18,16 @@ const RANGES = ["7D", "30D", "ALL"];
 const pct = (value) => Math.round(value) + "%";
 
 function dotClass(session) {
-  if (!session.completed) return "dot dot--available";
+  const outcome = sessionOutcome(session);
+  if (outcome === "abandoned") return "dot dot--available";
+  if (outcome === "early") return "dot dot--early";
   return (session.pauses || 0) > 0 ? "dot dot--paused" : "dot";
 }
+
+/* Early finishes are not in the follow-through percentage, so the tile has to
+   say so, or the fraction under it looks like it lost some pomodoros. */
+const earlyNote = (summary) =>
+  summary.early === 0 ? "" : ", " + summary.early + " finished early";
 
 export default function ReportView() {
   const { sessions, settings } = useMadpomo();
@@ -49,20 +57,31 @@ export default function ReportView() {
       return "No pomodoros logged in this range yet. Press start on the board and this page fills itself in.";
     }
 
-    const parts = ["You finish " + pct(summary.followThrough) + " of the pomodoros you start."];
+    /* With nothing but early finishes there is no percentage to report,
+       because none of those sessions says anything about riding one out. */
+    if (summary.judged === 0) {
+      return "Every pomodoro in this range ended because you finished the task.";
+    }
 
+    const parts = ["You reach 00:00 on " + pct(summary.followThrough) + " of your pomodoros."];
+
+    /* "That is ..." has to follow the percentage it refers to, so nothing goes
+       between these two. */
     if (rangeKey !== "ALL" && previous.total > 0) {
       const change = summary.followThrough - previous.followThrough;
       if (Math.abs(change) < 1) parts.push("That is flat against " + rangeWord + ".");
       else parts.push("That is " + pct(Math.abs(change)) + (change > 0 ? " up from " : " down from ") + rangeWord + ".");
     }
 
+    if (summary.early > 0) {
+      parts.push("Pomodoros you ended by finishing the task are not in that percentage.");
+    }
+
     const worst = groups
-      .filter((group) => group.total >= 2 && group.followThrough < 100)
+      .filter((group) => group.judged >= 2 && group.followThrough < 100)
       .sort((a, b) => a.followThrough - b.followThrough)[0];
 
     if (worst) parts.push('Most abandoned pomodoros sit in "' + worst.title + '" — try splitting it into smaller tasks.');
-    else if (summary.followThrough >= 100) parts.push("Every pomodoro you started reached 00:00.");
 
     return parts.join(" ");
   }
@@ -95,7 +114,7 @@ export default function ReportView() {
           <div className="kpi">
             <p className="kpi__label">follow-through</p>
             <p className="kpi__value kpi__value--accent">{pct(summary.followThrough)}</p>
-            <p className="kpi__note">{summary.completed} of {summary.total} pomodoros finished</p>
+            <p className="kpi__note">{summary.completed} of {summary.judged} ran the full length{earlyNote(summary)}</p>
           </div>
           <div className="kpi">
             <p className="kpi__label">pauses / pomodoro</p>
@@ -105,7 +124,7 @@ export default function ReportView() {
           <div className="kpi">
             <p className="kpi__label">focus time</p>
             <p className="kpi__value">{formatDuration(summary.seconds)}</p>
-            <p className="kpi__note">{summary.completed} completed pomodoro{summary.completed === 1 ? "" : "s"}</p>
+            <p className="kpi__note">across {summary.total} pomodoro{summary.total === 1 ? "" : "s"}</p>
           </div>
         </section>
 
@@ -140,7 +159,7 @@ export default function ReportView() {
                             <span className="dots__more">+{group.total - MAX_DOTS}</span>
                           ) : null}
                         </div>
-                        <p className="task-table__num task-table__num--bold">{group.completed}/{group.total}</p>
+                        <p className="task-table__num task-table__num--bold">{group.completed}/{group.judged}</p>
                         <p className="task-table__num">{group.pauses}</p>
                         <div className="bar">
                           <div className="bar__track">
@@ -159,6 +178,7 @@ export default function ReportView() {
                 <div className="dots-legend">
                   <div className="dots-legend__item"><span className="dot" /><p>completed</p></div>
                   <div className="dots-legend__item"><span className="dot dot--paused" /><p>completed after a pause</p></div>
+                  <div className="dots-legend__item"><span className="dot dot--early" /><p>task finished early</p></div>
                   <div className="dots-legend__item"><span className="dot dot--available" /><p>not followed through</p></div>
                 </div>
               </div>

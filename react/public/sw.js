@@ -16,7 +16,7 @@
    before it.
    ========================================================================== */
 
-const CACHE = "madpomo-react-v1";
+const CACHE = "madpomo-react-v2";
 
 self.addEventListener("install", function (event) {
   /* The shell is one page and one manifest; the bundle names are not known

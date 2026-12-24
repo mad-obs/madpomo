@@ -126,9 +126,13 @@ MP.timer = (function () {
   }
 
   /* Writes one row to madpomo.sessions and says whether it wrote one.
-     `completed` is true only when the clock reached 00:00; anything else
-     counts as started-but-not-finished. */
-  function closeSession(completed) {
+
+     `endedBy` names what stopped the session, because there are three
+     outcomes and a boolean holds two. The clock reaching 00:00 is
+     follow-through. Finishing the task is not a failure either, so the report
+     keeps it out of the percentage rather than counting it on one side.
+     Everything else gave up. */
+  function closeSession(endedBy) {
     if (state.sessionStartedAt === null) return false;
 
     const total = state.sessionTotal === null ? 0 : state.sessionTotal;
@@ -159,7 +163,11 @@ MP.timer = (function () {
       startedAt: startedAt,
       endedAt: Date.now(),
       seconds: seconds,
-      completed: completed,
+      endedBy: endedBy,
+      /* Derived, never passed in. A log written before endedBy existed has
+         only this field, and MP.sessionOutcome falls back to it, so old rows
+         and restored backups keep reading the way they always did. */
+      completed: endedBy === "clock",
       pauses: pauses
     });
 
@@ -261,7 +269,7 @@ MP.timer = (function () {
     if (wasFocus) {
       /* Only count the pomodoro if this tab is the one that logged it —
          otherwise a second tab would bump the task's counter again. */
-      if (closeSession(true)) {
+      if (closeSession("clock")) {
         state.completedPomodoros = state.completedPomodoros + 1;
 
         const task = findTask(state.currentTaskId);
@@ -317,13 +325,13 @@ MP.timer = (function () {
 
   breakBtn.addEventListener("click", function () {
     if (state.currentPhase === "break") return;
-    closeSession(false);
+    closeSession("break");
     preparePhase("break", true);
     MP.dataChanged();
   });
 
   resetBtn.addEventListener("click", function () {
-    closeSession(false);
+    closeSession("reset");
     stopClock();
     state.timeLeft = phaseLength(state.currentPhase);
     save();
@@ -360,18 +368,19 @@ MP.timer = (function () {
   return {
     /* The board's "focus" button: adopt a task and start its pomodoro. */
     focusTask: function (taskId) {
-      closeSession(false);
+      closeSession("refocus");
       state.currentTaskId = taskId;
       preparePhase("focus", true);
       render();
       MP.dataChanged();
     },
 
-    /* The board's "finish" button on the task being focused: the pomodoro is
-       cut short, so it is logged as not followed through. */
+    /* The board's "finish" button on the task being focused. The pomodoro is
+       cut short by the work being done, which used to be logged as giving up
+       on it. */
     taskFinished: function (taskId) {
       if (state.currentTaskId !== taskId) return;
-      closeSession(false);
+      closeSession("task-finished");
       stopClock();
       state.currentTaskId = null;
       state.timeLeft = phaseLength(state.currentPhase);
@@ -382,7 +391,7 @@ MP.timer = (function () {
     /* A cancelled or deleted task cannot stay the current one. */
     taskRemoved: function (taskId) {
       if (state.currentTaskId !== taskId) return;
-      closeSession(false);
+      closeSession("task-removed");
       state.currentTaskId = null;
       save();
       render();

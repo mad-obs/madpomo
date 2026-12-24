@@ -35,7 +35,7 @@
     }
   }
 
-  const steps = [
+  const desktopSteps = [
     {
       title: "welcome to madpomo",
       body: "This is two things in one: a board for what you have to do, and a pomodoro timer for actually doing it. The tour covers both, takes about two minutes, and you can leave at any point."
@@ -86,7 +86,7 @@
     },
     {
       title: "what counts as finished",
-      body: "A pomodoro only counts when the clock reaches 00:00. Take a break early, hit reset, or finish the task halfway through and it is logged as started but not finished. The share you do finish is your follow-through, and it is the number the whole report is built around.",
+      body: "A pomodoro counts when the clock reaches 00:00. Take a break early or hit reset and it is logged as started but not finished. Finishing the task is different — the pomodoro is cut short, but by the work being done, so the report leaves it out of the percentage instead of counting it against you. The share you do reach 00:00 on is your follow-through.",
       target: "#clock"
     },
     {
@@ -118,15 +118,115 @@
     {
       title: "settings",
       body: "Settings holds the timer lengths, cycle length, auto-start, the end-of-session sound, desktop notifications, export and import of your data, and this tutorial if you ever want it again.",
-      target: ".header__nav",
-      // on a phone those links are in the tab bar at the bottom instead
-      mobileTarget: ".tabbar"
+      target: ".header__nav"
     },
     {
       title: "your data stays here",
       body: "There is no account and no server. Everything you type lives in this browser only, which also means clearing your browser data clears madpomo. Export in settings writes a copy you can keep, and import reads it back. That is the whole app — go start a pomodoro."
     }
   ];
+
+  /* A phone is not the desktop layout at a smaller size. The sidebar is a
+     sheet, the columns are swiped one at a time, the header links are a tab
+     bar, and a card is moved by tapping a column rather than dragging it. Six
+     of the desktop steps describe something that is not on the screen, and
+     five phone-only things had nobody to explain them, so the phone gets its
+     own list rather than the same one with the nouns swapped. */
+  const mobileSteps = [
+    {
+      title: "welcome to madpomo",
+      body: "This is two things in one: a board for what you have to do, and a pomodoro timer for actually doing it. The tour covers both, takes about two minutes, and you can leave at any point."
+    },
+    {
+      title: "four tabs",
+      body: "The board, the report, settings, and what this app is. They stay down here wherever you go, and the clock keeps running whichever one you are on.",
+      target: ".tabbar"
+    },
+    {
+      title: "one column at a time",
+      body: "A column is as wide as the screen, so swipe sideways to get between to do, in progress, completed and cancelled. These chips name every column and count what is in it — tap one to jump straight there instead of swiping.",
+      target: ".pager"
+    },
+    {
+      title: "adding a task",
+      body: "The + button on a column adds a task straight into it. Type a title and press enter to keep it. Every column except completed and cancelled has one.",
+      target: "#add-todo-btn"
+    },
+    {
+      title: "search",
+      body: "Search filters cards by title, description and subtask text as you type, and the column counts follow the filter.",
+      target: ".search"
+    },
+    {
+      title: "opening a card",
+      body: "Tap a card's title bar to open it, and the _ button to close it again. Open or closed is remembered per card, so the board looks the way you left it when you come back.",
+      target: ".task[data-id]",
+      before: expandFirstCard
+    },
+    {
+      title: "everything is editable",
+      body: "Tap the due date to pick one, the description to rewrite it, the title to rename it. Every edit saves when you tap away. There is no save button anywhere in this app.",
+      target: ".task__due",
+      before: expandFirstCard
+    },
+    {
+      title: "subtasks",
+      body: "Break a task into steps. Tap the box to tick one off, the text to rename it, the x to delete it. Subtasks are a checklist for you — they do not affect the timer or any of the numbers.",
+      target: ".checklist",
+      before: expandFirstCard
+    },
+    {
+      title: "focus starts the clock",
+      body: "Focus is the button that begins a pomodoro for that task. It moves the task to in progress, names it as the current task, and starts the countdown at whatever focus length you have set.",
+      target: '.task__footer [data-action="focus"]',
+      before: expandFirstCard
+    },
+    {
+      title: "moving a card",
+      body: "A column you have to swipe to is a column you cannot drag onto, so an open card carries a move to row: one tap per column. To reorder a card inside its own column, drag it by the :: grip in its title bar — that is the one spot that drags the card instead of scrolling the column.",
+      target: ".task__move",
+      before: expandFirstCard
+    },
+    {
+      title: "finishing and cancelling",
+      body: "Finish moves a task to completed. Cancel asks why first and keeps your reason on the card, so abandoned work stays visible instead of quietly disappearing. Only a card already in the cancelled column can be deleted for good.",
+      target: ".task__footer",
+      before: expandFirstCard
+    },
+    {
+      title: "the timer bar",
+      body: "The clock, the phase, the task you are on, and one start button. It is on every screen, so the timer is never a tab away. Tap the left of it to open the panel underneath.",
+      target: ".nowbar"
+    },
+    {
+      title: "the timer panel",
+      body: "Start pauses and resumes the countdown. Break ends the pomodoro early and begins a short break. Reset puts the clock back to the start of whatever phase you are in. Drag the handle at the top downwards to put the panel away.",
+      target: ".timer"
+    },
+    {
+      title: "cycles of four",
+      body: "Pomodoros come in cycles. #1 of 4 is the one you are attempting now. The last one in a cycle earns a long break instead of a short one, and then the count starts again. Both lengths, and how many pomodoros make a cycle, are in settings.",
+      target: "#phase-label"
+    },
+    {
+      title: "what counts as finished",
+      body: "A pomodoro counts when the clock reaches 00:00. Take a break early or hit reset and it is logged as started but not finished. Finishing the task is different — the pomodoro is cut short, but by the work being done, so the report leaves it out of the percentage instead of counting it against you. The share you do reach 00:00 on is your follow-through.",
+      target: "#clock"
+    },
+    {
+      title: "the numbers",
+      body: "Task overview counts tasks you have completed today, this week and this month, plus everything you have cancelled. Last 7D counts pomodoros instead, one square each, with today's row in orange. The report tab turns the same log into follow-through, pauses per pomodoro, focus time and a four-week trend.",
+      target: ".sidebar .history"
+    },
+    {
+      title: "keep it on your home screen",
+      body: "Your browser's menu has an add to home screen or install option. madpomo then opens like any other app: no browser bar, and no network needed. There is no account and no server either, so everything you type lives in this browser only — clearing your browser data clears madpomo, and export in settings writes a copy you can keep. Go start a pomodoro."
+    }
+  ];
+
+  /* Which list the tour walks is decided in start(), not here, so a phone
+     held sideways at load does not pin the wrong one for the session. */
+  let steps = desktopSteps;
 
   let index = 0;
   let highlighted = null;
@@ -145,7 +245,7 @@
   const phone = window.matchMedia("(max-width: 720px)");
 
   function targetFor(step) {
-    return phone.matches && step.mobileTarget ? step.mobileTarget : step.target;
+    return step.target;
   }
 
   /* Returns whether this step's element is inside the sheet, which the
@@ -167,8 +267,26 @@
   // the sheet's transition in mobile.css, plus a frame
   const SHEET_MS = 260;
 
+  /* mobile.css shortens the app and the sheet by the panel's height so that
+     nothing on the board ends up underneath it. Only this file can know that
+     height: the body text changes length from step to step, so it is measured
+     and published after every one of them. */
+  function publishPanelHeight() {
+    document.documentElement.style.setProperty(
+      "--size-tour-panel",
+      panel.offsetHeight + "px"
+    );
+  }
+
+  function forgetPanelHeight() {
+    document.documentElement.style.removeProperty("--size-tour-panel");
+  }
+
   function clearHighlight() {
-    if (highlighted) highlighted.classList.remove("tour-highlight");
+    if (highlighted) {
+      highlighted.classList.remove("tour-highlight");
+      highlighted.style.scrollMarginBottom = "";
+    }
     highlighted = null;
   }
 
@@ -249,6 +367,14 @@
         highlighted = el;
 
         const reveal = function () {
+          /* On a phone the panel is pinned across the bottom, and centring
+             the target in the viewport lands some of them behind it. A bottom
+             scroll margin of two panels moves the centre up by one, which
+             clears it — and lets the browser do the scrolling, so this still
+             works inside the sheet and inside a scrolled column. */
+          if (phone.matches) {
+            el.style.scrollMarginBottom = panel.offsetHeight * 2 + "px";
+          }
           el.scrollIntoView({ block: "center", behavior: "smooth" });
         };
 
@@ -258,11 +384,70 @@
     }
   }
 
+  /* Wrapped rather than folded into show(), because the measurement has to
+     happen after the step's text is in the DOM and after the layout it
+     causes — and because every caller of show() needs it. */
+  const showStep = function (i) {
+    show(i);
+    if (phone.matches) publishPanelHeight();
+  };
+
+  /* The board is empty on a fresh install, and the steps about opening a
+     card, editing it and its subtasks need one to point at. So the tour makes
+     the card itself rather than everybody getting one. An existing board is
+     left alone: whatever is already there is what the steps point at. */
+  /* The id of the card this tour made, so finish() can take it away again.
+     Null when the board already had tasks and nothing was seeded. */
+  let seededId = null;
+
+  function seedDemoTask() {
+    if (MP.tasks.length > 0) return;
+
+    const demo = MP.normalizeTask(MP.demoTask());
+    MP.tasks.push(demo);
+    seededId = demo.id;
+    MP.nextTaskId = demo.id + 1;
+    MP.saveTasks();
+    MP.dataChanged(); // app.js redraws the board on this
+  }
+
+  /* Taking the demo card away at the end, because the only way to get rid of
+     it by hand is to cancel it — which asks for a reason — and then delete it
+     from the cancelled column. Two dialogs to dismiss a card you did not ask
+     for is a worse first minute than the tour saves.
+
+     It only goes if it is still the card the tour made: a title you changed
+     means you took it over, and a pomodoro logged against it means you
+     actually used it, and either way it is yours now. */
+  function removeDemoTask() {
+    if (seededId === null) return;
+
+    const demo = MP.tasks.filter(function (task) {
+      return task.id === seededId;
+    })[0];
+
+    seededId = null;
+    if (!demo) return;
+    if (demo.title !== MP.demoTask().title) return;
+    if (demo.cyclesUsed > 0) return;
+
+    // it cannot stay the clock's current task once it is gone
+    if (MP.timer) MP.timer.taskRemoved(demo.id);
+
+    MP.tasks = MP.tasks.filter(function (task) {
+      return task.id !== demo.id;
+    });
+    MP.saveTasks();
+    MP.dataChanged();
+  }
+
   function start() {
+    steps = phone.matches ? mobileSteps : desktopSteps;
+    seedDemoTask();
     document.body.classList.add("tour-running");
     panel.hidden = false;
     mask.hidden = false;
-    show(0);
+    showStep(0);
     if (frameId === null) watchMask();
     nextBtn.focus();
   }
@@ -285,7 +470,9 @@
     panel.hidden = true;
 
     document.body.classList.remove("tour-running");
+    forgetPanelHeight();
     syncSheet(null);
+    removeDemoTask();
     remember({ completed: completed });
 
     // Drop ?tour=1 so a reload does not start the tour over again.
@@ -296,11 +483,11 @@
 
   nextBtn.addEventListener("click", function () {
     if (index === steps.length - 1) finish(true);
-    else show(index + 1);
+    else showStep(index + 1);
   });
 
   backBtn.addEventListener("click", function () {
-    show(index - 1);
+    showStep(index - 1);
   });
 
   closeBtn.addEventListener("click", function () {
@@ -310,8 +497,8 @@
   document.addEventListener("keydown", function (event) {
     if (panel.hidden) return;
     if (event.key === "Escape") finish(false);
-    if (event.key === "ArrowRight" && index < steps.length - 1) show(index + 1);
-    if (event.key === "ArrowLeft") show(index - 1);
+    if (event.key === "ArrowRight" && index < steps.length - 1) showStep(index + 1);
+    if (event.key === "ArrowLeft") showStep(index - 1);
   });
 
   /* ---- first run ---- */

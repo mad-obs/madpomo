@@ -18,7 +18,7 @@
    Bump CACHE on every release. Nothing else makes an old shell go away.
    ========================================================================== */
 
-const CACHE = "madpomo-v1";
+const CACHE = "madpomo-v2";
 
 /* The app shell: everything needed to draw any of the four pages before the
    network is asked for anything. Relative to this file, so the same worker

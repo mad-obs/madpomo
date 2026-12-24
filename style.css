@@ -1361,6 +1361,15 @@ button.link {
   border: 2px solid var(--color-accent);
 }
 
+/* The task was finished before the clock ran out. That is a real pomodoro,
+   just a short one, so it keeps the accent of the solid mark and is drawn
+   part-full rather than taking the hollow mark that means abandoned. It has
+   no border, because the fill alone carries it and a border would sit against
+   the solid dots beside it. */
+.dot--early {
+  background: linear-gradient(to top, var(--color-accent) 55%, transparent 55%);
+}
+
 .dot--available {
   background: none;
   border: var(--border-width-thin) dashed var(--color-border-strong);

@@ -119,14 +119,33 @@ export function inRange(sessions, range) {
    Aggregations
    -------------------------------------------------------------------------- */
 
+/* What a logged session counts as. There are three outcomes, and the old
+   boolean could hold two. "completed" ran the full length. "early" ended
+   because the task was finished, so it is kept out of the follow-through
+   percentage rather than counted on either side of it. "abandoned" is a break
+   taken early, a reset, or a task cancelled.
+
+   Rows logged before the timer recorded a reason only have `completed`, so
+   they fall back to the old reading rather than being guessed at. */
+export function sessionOutcome(session) {
+  if (!session.endedBy) return session.completed ? "completed" : "abandoned";
+  if (session.endedBy === "clock") return "completed";
+  if (session.endedBy === "task-finished") return "early";
+  return "abandoned";
+}
+
 export function summarize(sessions) {
   let completed = 0;
   let pauses = 0;
   let seconds = 0;
   const taskKeys = {};
 
+  let early = 0;
+
   sessions.forEach((session) => {
-    if (session.completed) completed += 1;
+    const outcome = sessionOutcome(session);
+    if (outcome === "completed") completed += 1;
+    if (outcome === "early") early += 1;
     pauses += session.pauses || 0;
     seconds += session.seconds || 0;
     taskKeys[session.taskId === null ? "none" : session.taskId] = true;
@@ -135,16 +154,26 @@ export function summarize(sessions) {
   const total = sessions.length;
   const taskCount = Object.keys(taskKeys).length;
 
+  /* Follow-through measures whether a pomodoro you start gets ridden out. A
+     session you ended because the work was done is no evidence either way, so
+     it stays out of the denominator. Counting it as a failure punished
+     finishing early; counting it as a success would let four six-minute tasks
+     read as four full pomodoros. */
+  const judged = total - early;
+
   return {
     total,
     completed,
-    abandoned: total - completed,
+    early,
+    judged,
+    abandoned: judged - completed,
     pauses,
     seconds,
     taskCount,
-    followThrough: total === 0 ? 0 : (completed / total) * 100,
+    followThrough: judged === 0 ? 0 : (completed / judged) * 100,
     pausesPerPomodoro: total === 0 ? 0 : pauses / total,
-    avgPerTask: taskCount === 0 ? 0 : completed / taskCount
+    // work done on a task, so an early finish belongs here
+    avgPerTask: taskCount === 0 ? 0 : (completed + early) / taskCount
   };
 }
 
@@ -158,19 +187,24 @@ export function byTask(sessions) {
 
     if (index[key] === undefined) {
       index[key] = groups.length;
-      groups.push({ key, title: session.taskTitle || "no task", sessions: [], completed: 0, pauses: 0 });
+      groups.push({ key, title: session.taskTitle || "no task", sessions: [], completed: 0, early: 0, pauses: 0 });
     }
 
     const group = groups[index[key]];
     group.title = session.taskTitle || group.title;
     group.sessions.push(session);
-    if (session.completed) group.completed += 1;
+    const outcome = sessionOutcome(session);
+    if (outcome === "completed") group.completed += 1;
+    if (outcome === "early") group.early += 1;
     group.pauses += session.pauses || 0;
   });
 
   groups.forEach((group) => {
     group.total = group.sessions.length;
-    group.followThrough = group.total === 0 ? 0 : (group.completed / group.total) * 100;
+    // same rule as the summary: an early finish is not judged either way
+    group.judged = group.total - group.early;
+    group.abandoned = group.judged - group.completed;
+    group.followThrough = group.judged === 0 ? 0 : (group.completed / group.judged) * 100;
   });
 
   return groups.sort((a, b) => b.total - a.total);

@@ -355,28 +355,37 @@
   /* Sticky, so the way out of the sheet does not scroll away. touch-action is
      none because this strip owns the drag-down-to-dismiss gesture; the rest
      of the sheet scrolls normally. */
+  /* Three columns, so the close button sits in the layout instead of on top
+     of it. It used to be absolutely positioned, which left the strip only as
+     tall as the 2px grip: a 40px button then overflowed it upwards, out past
+     the sheet's accent border. In flow it sets the strip's height itself.
+
+     The grip stays centred on the strip rather than on the space left over,
+     because the empty first column is the same width as the button. */
   .sheet__head {
     position: sticky;
     top: 0;
     z-index: 1;
-    display: flex;
+    display: grid;
+    grid-template-columns:
+      var(--size-icon-button) minmax(0, 1fr) var(--size-icon-button);
     align-items: center;
-    justify-content: center;
     margin: 0 calc(-1 * var(--space-5));
-    padding: var(--space-3) var(--space-5);
+    padding: var(--space-2) var(--space-5);
     background: var(--color-surface-chrome);
     touch-action: none;
   }
 
   .sheet__grip {
+    grid-column: 2;
+    justify-self: center;
     width: var(--space-10);
     height: var(--border-width-thick);
     background: var(--color-border-strong);
   }
 
   .sheet__close {
-    position: absolute;
-    right: var(--space-4);
+    grid-column: 3;
   }
 
   /* the first section sits right under the sticky head, which already
@@ -657,22 +666,67 @@
     width: 100%;
   }
 
-  /* clear of the timer bar and the tab bar */
+  /* Clear of the timer bar and the tab bar, and capped at just under half the
+     screen so a long step cannot cover the thing it is pointing at. The body
+     scrolls inside the panel instead of the panel growing, and tutorial.js
+     adds a bottom scroll margin to the highlighted element so the browser
+     parks it above this.
+
+     The accent moves from the left edge to the top, the way the dialogs and
+     the sheet are marked at this width, and the left edge goes back to the
+     thin line so that no edge ends up carrying two. */
   .tour {
     right: var(--space-4);
     bottom: calc(var(--size-mobile-chrome) + var(--space-4));
     left: var(--space-4);
     width: auto;
+    max-height: 38dvh;
+    padding: var(--space-4);
+    border-left: var(--border-width-thin) solid var(--color-border-strong);
+    border-top: var(--border-width-thick) solid var(--color-accent);
+  }
+
+  /* A flex child will not scroll until it is allowed to be shorter than its
+     content, which is what min-height: 0 undoes. */
+  .tour__body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* The panel is fixed across the bottom, so on a phone it has the board
+     sitting underneath it: a step can be talking about a card that the panel
+     is on top of. Scrolling the highlighted element clear is not enough on
+     its own, because the rest of the column is still under there.
+
+     So while the tour runs, the app and the sheet are both shortened by the
+     panel's height and nothing is behind it. tutorial.js measures the panel
+     after every step — the body text changes length, so the height does too —
+     and publishes it as --size-tour-panel. The fallbacks here cover the frame
+     before the first measurement, and a browser that never runs the script. */
+  body.tour-running .app {
+    padding-bottom: calc(
+      var(--size-mobile-chrome) + var(--size-tour-panel, 38dvh) + var(--space-6)
+    );
   }
 
   /* Four tour steps are about the timer, which on a phone is inside the
-     sheet. The sheet normally sits above the dimming mask, which would leave
-     everything in it at full brightness and the spotlight pointing at
-     nothing in particular. While the tour runs it goes under the mask
-     instead, so the hole cut over the highlighted control is the only bright
-     thing on the screen — the same as every other step. */
+     sheet. Two things have to happen to it.
+
+     It goes under the dimming mask: it normally sits above it, which would
+     leave everything in it at full brightness and the spotlight pointing at
+     nothing in particular. And it lifts off the bottom edge to clear the
+     panel, because a sheet is fixed — there is no scrolling it out of the
+     way the board can be scrolled. */
   body.tour-running .sidebar {
     z-index: 1040;
+    bottom: calc(
+      var(--size-mobile-chrome) + var(--size-tour-panel, 38dvh) + var(--space-6)
+    );
+    max-height: calc(
+      100dvh - var(--size-mobile-chrome) - var(--size-tour-panel, 38dvh) -
+        var(--space-10)
+    );
   }
 
   body.tour-running .sheet-scrim {

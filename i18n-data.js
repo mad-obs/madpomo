@@ -155,6 +155,7 @@ window.MP_I18N = (function () {
     "follow-through": "taxa de conclusão",
     "completed": "concluídos",
     "completed after a pause": "concluídos após uma pausa",
+    "task finished early": "tarefa concluída antes do tempo",
     "not followed through": "não concluídos",
     "//Insight": "//Leitura",
     "//Pauses per Pomodoro": "//Pausas por Pomodoro",
@@ -176,12 +177,9 @@ window.MP_I18N = (function () {
     "current task:": "tarefa atual:",
     "none": "nenhuma",
     "of": "de",
-    "pomodoros finished": "pomodoros terminados",
     "pause": "pausa",
     "pauses": "pausas",
     "in total": "no total",
-    "completed pomodoro": "pomodoro concluído",
-    "completed pomodoros": "pomodoros concluídos",
 
     "no task": "sem tarefa",
     "no earlier data": "sem dados anteriores",
@@ -290,8 +288,8 @@ window.MP_I18N = (function () {
     "Madpomo cross-references your tasks with your pomodoros, so a pause is data and not a failure. The goal is simple: show real progress and help you work in a way that actually fits you.":
       "O madpomo cruza suas tarefas com seus pomodoros, então uma pausa vira dado e não fracasso. A ideia é simples: mostrar progresso de verdade e ajudar você a trabalhar de um jeito que combine com você.",
     "//what madpomo measures": "//o que o madpomo mede",
-    "How many pomodoros you finish out of the ones you start.":
-      "Quantos pomodoros você termina, dos que você começa.",
+    "How many pomodoros reach 00:00. Ones you ended by finishing the task are left out.":
+      "Quantos pomodoros chegam a 00:00. Os que você encerrou ao concluir a tarefa ficam de fora.",
     "How often a session is interrupted, and in which tasks.":
       "Com que frequência uma sessão é interrompida, e em quais tarefas.",
     "tasks x pomodoros": "tarefas x pomodoros",
@@ -303,6 +301,40 @@ window.MP_I18N = (function () {
     "version": "versão",
 
     /* --- tutorial steps --- */
+    /* --- the mobile tour: its own 17 steps, not the desktop ones --- */
+    "four tabs": "quatro abas",
+    "The board, the report, settings, and what this app is. They stay down here wherever you go, and the clock keeps running whichever one you are on.":
+      "O quadro, o relatório, as configurações, e o que este app é. Elas ficam aqui embaixo onde você estiver, e o relógio continua correndo em qualquer uma delas.",
+    "one column at a time": "uma coluna por vez",
+    "A column is as wide as the screen, so swipe sideways to get between to do, in progress, completed and cancelled. These chips name every column and count what is in it — tap one to jump straight there instead of swiping.":
+      "Uma coluna tem a largura da tela, então deslize para o lado para ir entre a fazer, em andamento, concluídas e canceladas. Estas fichas dão o nome de cada coluna e contam o que está nela — toque em uma para ir direto, sem deslizar.",
+    "The + button on a column adds a task straight into it. Type a title and press enter to keep it. Every column except completed and cancelled has one.":
+      "O botão + de uma coluna cria uma tarefa direto nela. Digite um título e aperte enter para guardar. Toda coluna tem um, menos concluídas e canceladas.",
+    "Search filters cards by title, description and subtask text as you type, and the column counts follow the filter.":
+      "A busca filtra os cards por título, descrição e texto das subtarefas enquanto você digita, e as contagens das colunas acompanham o filtro.",
+    "Tap a card's title bar to open it, and the _ button to close it again. Open or closed is remembered per card, so the board looks the way you left it when you come back.":
+      "Toque na barra de título de um card para abrir, e no botão _ para fechar de novo. Aberto ou fechado fica guardado por card, então o quadro fica do jeito que você deixou quando você volta.",
+    "Tap the due date to pick one, the description to rewrite it, the title to rename it. Every edit saves when you tap away. There is no save button anywhere in this app.":
+      "Toque no prazo para escolher um, na descrição para reescrever, no título para renomear. Toda edição salva quando você toca fora. Não existe botão de salvar em lugar nenhum deste app.",
+    "Break a task into steps. Tap the box to tick one off, the text to rename it, the x to delete it. Subtasks are a checklist for you — they do not affect the timer or any of the numbers.":
+      "Divida uma tarefa em etapas. Toque na caixa para marcar uma, no texto para renomear, no x para apagar. As subtarefas são uma lista para você — elas não afetam o timer nem nenhum dos números.",
+    "Focus is the button that begins a pomodoro for that task. It moves the task to in progress, names it as the current task, and starts the countdown at whatever focus length you have set.":
+      "O foco é o botão que começa um pomodoro para aquela tarefa. Ele move a tarefa para em andamento, aponta ela como a tarefa atual, e começa a contagem na duração de foco que você tiver definido.",
+    "moving a card": "mover um card",
+    "A column you have to swipe to is a column you cannot drag onto, so an open card carries a move to row: one tap per column. To reorder a card inside its own column, drag it by the :: grip in its title bar — that is the one spot that drags the card instead of scrolling the column.":
+      "Uma coluna que você precisa deslizar para ver é uma coluna onde você não consegue arrastar nada, então um card aberto tem uma linha mover para: um toque por coluna. Para reordenar um card dentro da própria coluna, arraste pelo punho :: na barra de título — é o único ponto que arrasta o card em vez de rolar a coluna.",
+    "the timer bar": "a barra do timer",
+    "The clock, the phase, the task you are on, and one start button. It is on every screen, so the timer is never a tab away. Tap the left of it to open the panel underneath.":
+      "O relógio, a fase, a tarefa em que você está, e um botão de iniciar. Ela está em toda tela, então o timer nunca fica a uma aba de distância. Toque na parte esquerda dela para abrir o painel de baixo.",
+    "the timer panel": "o painel do timer",
+    "Start pauses and resumes the countdown. Break ends the pomodoro early and begins a short break. Reset puts the clock back to the start of whatever phase you are in. Drag the handle at the top downwards to put the panel away.":
+      "O iniciar pausa e retoma a contagem. O intervalo encerra o pomodoro antes e começa um intervalo curto. O zerar volta o relógio para o início da fase em que você está. Arraste a alça de cima para baixo para guardar o painel.",
+    "the numbers": "os números",
+    "Task overview counts tasks you have completed today, this week and this month, plus everything you have cancelled. Last 7D counts pomodoros instead, one square each, with today's row in orange. The report tab turns the same log into follow-through, pauses per pomodoro, focus time and a four-week trend.":
+      "O resumo de tarefas conta as tarefas que você concluiu hoje, nesta semana e neste mês, mais tudo o que você cancelou. Os últimos 7D contam pomodoros, um quadrado cada, com a linha de hoje em laranja. A aba do relatório transforma o mesmo registro em taxa de conclusão, pausas por pomodoro, tempo de foco e uma tendência de quatro semanas.",
+    "keep it on your home screen": "deixe na sua tela inicial",
+    "Your browser's menu has an add to home screen or install option. madpomo then opens like any other app: no browser bar, and no network needed. There is no account and no server either, so everything you type lives in this browser only — clearing your browser data clears madpomo, and export in settings writes a copy you can keep. Go start a pomodoro.":
+      "O menu do seu navegador tem uma opção de adicionar à tela inicial ou instalar. O madpomo passa a abrir como qualquer outro app: sem barra do navegador, e sem precisar de internet. Também não existe conta nem servidor, então tudo o que você digita fica só neste navegador — limpar os dados do navegador limpa o madpomo, e a exportação nas configurações grava uma cópia que você pode guardar. Vá começar um pomodoro.",
     "welcome to madpomo": "boas-vindas ao madpomo",
     "This is two things in one: a board for what you have to do, and a pomodoro timer for actually doing it. The tour covers both, takes about two minutes, and you can leave at any point.":
       "São duas coisas em uma: um quadro para o que você tem que fazer, e um timer pomodoro para fazer de fato. O tour passa pelos dois, leva uns dois minutos, e você pode sair a qualquer momento.",
@@ -331,8 +363,8 @@ window.MP_I18N = (function () {
     "Pomodoros come in cycles. #1 of 4 is the one you are attempting now. The last one in a cycle earns a long break instead of a short one, and then the count starts again. Both lengths, and how many pomodoros make a cycle, are in settings.":
       "Os pomodoros vêm em ciclos. #1 de 4 é o que você está tentando agora. O último de um ciclo dá direito a um intervalo longo em vez de um curto, e aí a conta recomeça. As duas durações, e quantos pomodoros formam um ciclo, estão em configurações.",
     "what counts as finished": "o que conta como terminado",
-    "A pomodoro only counts when the clock reaches 00:00. Take a break early, hit reset, or finish the task halfway through and it is logged as started but not finished. The share you do finish is your follow-through, and it is the number the whole report is built around.":
-      "Um pomodoro só conta quando o relógio chega em 00:00. Se você sair para o intervalo antes, apertar zerar, ou concluir a tarefa no meio, ele fica registrado como começado mas não terminado. A parte que você termina é a sua taxa de conclusão, e é o número em volta do qual o relatório inteiro é montado.",
+    "A pomodoro counts when the clock reaches 00:00. Take a break early or hit reset and it is logged as started but not finished. Finishing the task is different — the pomodoro is cut short, but by the work being done, so the report leaves it out of the percentage instead of counting it against you. The share you do reach 00:00 on is your follow-through.":
+      "Um pomodoro conta quando o relógio chega a 00:00. Se você sair para o intervalo antes ou apertar zerar, ele fica registrado como começado mas não terminado. Concluir a tarefa é diferente — o pomodoro é interrompido, mas pelo trabalho ter ficado pronto, então o relatório o deixa fora da porcentagem em vez de contar contra você. A parte em que você chega a 00:00 é a sua taxa de conclusão.",
     "finishing and cancelling": "concluindo e cancelando",
     "Finish moves a task to completed. Cancel asks why first and keeps your reason on the card, so abandoned work stays visible instead of quietly disappearing. Only a card already in the cancelled column can be deleted for good.":
       "Concluir move a tarefa para concluídas. Cancelar pergunta o motivo antes e guarda a sua resposta no card, então o trabalho abandonado continua à vista em vez de sumir sem avisar. Só um card que já está em canceladas pode ser excluído de vez.",
@@ -396,19 +428,23 @@ window.MP_I18N = (function () {
      -------------------------------------------------------------------------- */
 
   const FRAGMENTS = [
-    [/You finish (\d+)% of the pomodoros you start\./g, "Você termina $1% dos pomodoros que começa."],
+    [/You reach 00:00 on (\d+)% of your pomodoros\./g, "Você chega a 00:00 em $1% dos seus pomodoros."],
+    [/Pomodoros you ended by finishing the task are not in that percentage\./g,
+      "Pomodoros que você encerrou ao concluir a tarefa não entram nessa porcentagem."],
+    [/Every pomodoro in this range ended because you finished the task\./g,
+      "Todo pomodoro deste período terminou porque você concluiu a tarefa."],
     [/That is flat against (.+?)\./g, "Isso está estável em relação a $1."],
     [/That is (\d+)% up from (.+?)\./g, "Isso é $1% a mais que $2."],
     [/That is (\d+)% down from (.+?)\./g, "Isso é $1% a menos que $2."],
     [/Most abandoned pomodoros sit in "(.+?)" — try splitting it into smaller tasks\./g,
       'A maioria dos pomodoros abandonados está em "$1" — tente dividir em tarefas menores.'],
-    [/Every pomodoro you started reached 00:00\./g, "Todo pomodoro que você começou chegou em 00:00."],
-    [/(\d+) of (\d+) pomodoros finished/g, "$1 de $2 pomodoros terminados"],
+    [/(\d+) of (\d+) ran the full length/g, "$1 de $2 foram até o fim"],
+    [/, (\d+) finished early/g, ", $1 concluídos antes do tempo"],
+    [/across (\d+) pomodoros?/g, function (all, count) {
+      return "em " + count + (count === "1" ? " pomodoro" : " pomodoros");
+    }],
     [/(\d+) pauses? in total/g, function (all, count) {
       return count + (count === "1" ? " pausa no total" : " pausas no total");
-    }],
-    [/(\d+) completed pomodoros?/g, function (all, count) {
-      return count + (count === "1" ? " pomodoro concluído" : " pomodoros concluídos");
     }],
     [/the 30 days before/g, "os 30 dias anteriores"],
     [/all time/g, "todo o período"],

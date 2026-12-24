@@ -151,18 +151,26 @@ export function normalizeTask(task) {
   return clean;
 }
 
+/* A fresh install gets an empty board. This used to hand out a sample card,
+   which also arrived for anyone who skipped the tour and then had to delete
+   it before starting — a worse first move than typing a real task. */
 export function defaultTasks() {
-  return [
-    normalizeTask({
-      id: 1,
-      title: "task 1",
-      notes: "add your task description here...",
-      subtasks: [
-        { text: "subtask 1", done: false },
-        { text: "subtask 2", done: false }
-      ]
-    })
-  ];
+  return [];
+}
+
+/* The card the tour talks about. Five of its steps are about what is inside a
+   card, so it carries notes and subtasks. Tour.jsx asks for this when the tour
+   starts and the board is empty, which is the only time it exists. */
+export function demoTask() {
+  return normalizeTask({
+    id: 1,
+    title: "task 1",
+    notes: "add your task description here...",
+    subtasks: [
+      { text: "subtask 1", done: false },
+      { text: "subtask 2", done: false }
+    ]
+  });
 }
 
 export function loadTasks() {

@@ -35,7 +35,7 @@ export default function AboutView() {
               <h2 className="card__title">//what madpomo measures</h2>
 
               {[
-                ["01", "follow-through", "How many pomodoros you finish out of the ones you start."],
+                ["01", "follow-through", "How many pomodoros reach 00:00. Ones you ended by finishing the task are left out."],
                 ["02", "pauses", "How often a session is interrupted, and in which tasks."],
                 ["03", "tasks x pomodoros", "Average pomodoros per task, so you can plan and split work better."]
               ].map(([number, label, hint]) => (
